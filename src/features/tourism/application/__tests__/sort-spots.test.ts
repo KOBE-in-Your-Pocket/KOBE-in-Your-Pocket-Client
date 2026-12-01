@@ -70,6 +70,14 @@ describe('sortSpots', () => {
       expect(result.map((s) => s.id)).toEqual(['spot-c', 'spot-a', 'spot-b']);
     });
 
+    it('閲覧数が同じで、片方だけ距離があるときは距離があるほうを先に出す（NaN にならない）', () => {
+      const spots = [spot('a', 5, null), spot('b', 5, 3)];
+
+      const result = sortSpots(spots, 'ranking');
+
+      expect(result.map((s) => s.id)).toEqual(['b', 'a']);
+    });
+
     it('viewCount が無いスポットは 0 扱いで、末尾に並ぶが一覧から外れない', () => {
       const spots = [spot('a', undefined, null), spot('b', 3, null), spot('c', undefined, null)];
 
