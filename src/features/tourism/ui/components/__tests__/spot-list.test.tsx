@@ -2,6 +2,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react-native
 import { Pressable as MockPressable, Text as MockText } from 'react-native';
 
 import type { Spot } from '../../../domain/spot';
+import { useSpotSortStore } from '../../../store/use-spot-sort-store';
 import { SpotList } from '../spot-list';
 
 const mockPush = jest.fn();
@@ -69,6 +70,8 @@ const spots: Spot[] = [
     businessHours: '9:00-21:00',
     category: { label: 'Landmark' },
     media: { imageUrl: 'https://example.com/a.jpg' },
+    // 閲覧数は spot-b より少ない（ランキングの並び替えテストで使う）。
+    viewCount: 1,
   },
   {
     id: 'spot-b',
@@ -80,6 +83,7 @@ const spots: Spot[] = [
     businessHours: '終日',
     category: { label: 'Nature' },
     media: { imageUrl: 'https://example.com/b.jpg' },
+    viewCount: 10,
   },
 ];
 
@@ -113,6 +117,8 @@ describe('SpotList', () => {
     mockFavoritePress.mockClear();
     mockRecordSpotView.mockClear();
     mockCoords.mockReturnValue(null);
+    // zustand はモジュール全体で共有されるため、他のテストの選択が残らないようにする。
+    useSpotSortStore.setState({ sortOrder: 'all' });
   });
 
   it('各行に、その行のスポットのお気に入りマークを画像の上の見た目で表示する', () => {
@@ -197,5 +203,18 @@ describe('SpotList', () => {
     });
     // 詳細へは移らないので閲覧は数えない。
     expect(mockRecordSpotView).not.toHaveBeenCalled();
+  });
+
+  it('並びが「ランキング」のときは、絞り込み済みの一覧（useFilteredSpots の結果）でも閲覧数の多い順になる（#843）', () => {
+    useSpotSortStore.setState({ sortOrder: 'ranking' });
+
+    render(<SpotList />);
+
+    const rows = screen.getAllByRole('button', { name: /神戸ポートタワー|布引の滝/ });
+    // spot-b（viewCount: 10）が spot-a（viewCount: 1）より上に来る。
+    expect(rows.map((row) => row.props.accessibilityLabel)).toEqual([
+      '布引の滝',
+      '神戸ポートタワー',
+    ]);
   });
 });
