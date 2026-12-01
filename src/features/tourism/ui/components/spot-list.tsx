@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, FlatList, RefreshControl, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -39,7 +39,6 @@ function ListHeader({ showGenreFilter }: { showGenreFilter: boolean }) {
  * application 層の `useFilteredSpots()` 経由でデータを取得し、各スポットの
  * 画像・距離・評価・営業時間を含むカード一覧を表示する。
  * 並び順（`useSpotSortStore`）に応じて `sortSpots` で並べ替える（#843）。
- * 並び順が切り替わったときは一覧の先頭へスクロールする（#844）。
  */
 export function SpotList({
   showGenreFilter = true,
@@ -54,9 +53,6 @@ export function SpotList({
   const sortOrder = useSpotSortStore((state) => state.sortOrder);
   // 背景の再取得ではくるくるを出さず、引っ張って更新したときだけ出す。
   const [isRefreshing, setIsRefreshing] = useState(false);
-  const listRef = useRef<FlatList<SpotWithDistance>>(null);
-  // 並びを切り替えたときだけ先頭へ戻す（初回マウント時や listMode の切替での再マウント時には発火させない）。
-  const previousSortOrder = useRef(sortOrder);
 
   const handleRefresh = useCallback(async () => {
     setIsRefreshing(true);
@@ -88,13 +84,6 @@ export function SpotList({
     return sortSpots(withDistance, sortOrder);
   }, [coords, spots, sortOrder]);
 
-  useEffect(() => {
-    if (previousSortOrder.current !== sortOrder) {
-      listRef.current?.scrollToOffset({ offset: 0, animated: false });
-    }
-    previousSortOrder.current = sortOrder;
-  }, [sortOrder]);
-
   if (isPending) {
     return (
       <ThemedView style={styles.centered}>
@@ -113,7 +102,6 @@ export function SpotList({
 
   return (
     <FlatList
-      ref={listRef}
       data={spotsWithDistance}
       keyExtractor={(spot) => spot.id}
       renderItem={({ item }) => <SpotListItem spot={item} />}
