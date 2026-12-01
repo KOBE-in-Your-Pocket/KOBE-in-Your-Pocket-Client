@@ -104,7 +104,11 @@
       "title": "观光景点",
       "subtitle": "附近景点",
       "loadError": "无法加载景点。",
-      "routeButton": "路线"
+      "routeButton": "路线",
+      "sort": {
+        "all": "全部",
+        "ranking": "排行榜"
+      }
     },
     "spotDetail": {
       "back": "返回",

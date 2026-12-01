@@ -104,7 +104,11 @@
       "title": "観光スポット",
       "subtitle": "近くのスポット",
       "loadError": "スポットを読み込めませんでした。",
-      "routeButton": "経路"
+      "routeButton": "経路",
+      "sort": {
+        "all": "すべて",
+        "ranking": "ランキング"
+      }
     },
     "spotDetail": {
       "back": "戻る",

@@ -15,6 +15,16 @@ describe('locale files', () => {
     expect(locale.map.modeToggle.evacuation).toBeTruthy();
   });
 
+  it.each(SUPPORTED_LANGUAGES)(
+    '%s に観光一覧の並び替え（すべて・ランキング）の翻訳がある',
+    (language) => {
+      const { sort } = LOCALES[language].tourism.spotList;
+
+      expect(sort.all).toBeTruthy();
+      expect(sort.ranking).toBeTruthy();
+    },
+  );
+
   it.each(SUPPORTED_LANGUAGES)('%s に避難所カードの電話番号ラベルの翻訳がある', (language) => {
     expect(LOCALES[language].evacuation.shelterCard.phoneLabel).toBeTruthy();
   });

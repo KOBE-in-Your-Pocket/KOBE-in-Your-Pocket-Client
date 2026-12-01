@@ -1,5 +1,5 @@
-import { fireEvent, render, screen, within } from '@testing-library/react-native';
-import { Pressable as MockPressable, Text as MockText } from 'react-native';
+import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
+import { FlatList, Pressable as MockPressable, Text as MockText } from 'react-native';
 
 import type { Spot } from '../../../domain/spot';
 import { useSpotSortStore } from '../../../store/use-spot-sort-store';
@@ -203,6 +203,23 @@ describe('SpotList', () => {
     });
     // 詳細へは移らないので閲覧は数えない。
     expect(mockRecordSpotView).not.toHaveBeenCalled();
+  });
+
+  it('並びを切り替えると一覧の先頭へスクロールする（#844）', () => {
+    const scrollToOffsetSpy = jest
+      .spyOn(FlatList.prototype, 'scrollToOffset')
+      .mockImplementation(() => {});
+    render(<SpotList />);
+
+    expect(scrollToOffsetSpy).not.toHaveBeenCalled();
+
+    act(() => {
+      useSpotSortStore.setState({ sortOrder: 'ranking' });
+    });
+
+    expect(scrollToOffsetSpy).toHaveBeenCalledWith({ offset: 0, animated: false });
+
+    scrollToOffsetSpy.mockRestore();
   });
 
   it('並びが「ランキング」のときは、絞り込み済みの一覧（useFilteredSpots の結果）でも閲覧数の多い順になる（#843）', () => {
