@@ -3,7 +3,9 @@ import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, FlatList, RefreshControl, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { sortSpots } from '../../application/sort-spots';
 import { useFilteredSpots } from '../../application/use-filtered-spots';
+import { useSpotSortStore } from '../../store/use-spot-sort-store';
 
 import { styles } from '../../ui/styles/spot-list.styles';
 
@@ -36,6 +38,7 @@ function ListHeader({ showGenreFilter }: { showGenreFilter: boolean }) {
  *
  * application 層の `useFilteredSpots()` 経由でデータを取得し、各スポットの
  * 画像・距離・評価・営業時間を含むカード一覧を表示する。
+ * 並び順（`useSpotSortStore`）に応じて `sortSpots` で並べ替える（#843）。
  */
 export function SpotList({
   showGenreFilter = true,
@@ -47,6 +50,7 @@ export function SpotList({
   const { t } = useTranslation();
   const { data: spots, isPending, isError, refetch } = useFilteredSpots();
   const { coords } = useCurrentLocation();
+  const sortOrder = useSpotSortStore((state) => state.sortOrder);
   // 背景の再取得ではくるくるを出さず、引っ張って更新したときだけ出す。
   const [isRefreshing, setIsRefreshing] = useState(false);
 
@@ -77,10 +81,8 @@ export function SpotList({
         : null,
     }));
 
-    if (!coords) return withDistance;
-
-    return [...withDistance].sort((a, b) => (a.distanceKm ?? 0) - (b.distanceKm ?? 0));
-  }, [coords, spots]);
+    return sortSpots(withDistance, sortOrder);
+  }, [coords, spots, sortOrder]);
 
   if (isPending) {
     return (
