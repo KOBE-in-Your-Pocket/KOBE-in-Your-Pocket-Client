@@ -97,7 +97,6 @@ function expectUnavailable() {
 describe('WeatherMark', () => {
   it.each([
     ['noRain', buildWeather(0, [0, 0])],
-    ['rainSoon', buildWeather(0, [0, 1])],
     ['lightRain', buildWeather(1)],
     ['rain', buildWeather(5)],
     ['heavyRain', buildWeather(20)],
@@ -110,6 +109,18 @@ describe('WeatherMark', () => {
     expect(screen.getByTestId('weather-mark').props.accessibilityLabel).toBe(
       `weather.accessibilityLabel:${JSON.stringify({ kind: `weather.kind.${kind}` })}`,
     );
+  });
+
+  it('1 時間後の天気だとわかる文言を添える（#850）', () => {
+    mockWeather(buildWeather(0));
+    render(<WeatherMark />);
+    expect(screen.getByText('weather.forecastLead')).toBeTruthy();
+  });
+
+  it('今雨が降っていても、60 分後の予報が晴れなら晴れのマークを出す（#850）', () => {
+    mockWeather(buildWeather(20, [20, 20, 20, 20, 20, 0]));
+    render(<WeatherMark />);
+    expect(screen.getByTestId('weather-mark-icon-noRain')).toBeTruthy();
   });
 
   it('強い雨のときだけ注意の色の枠を付ける', () => {

@@ -388,10 +388,10 @@
     }
   },
   "weather": {
-    "accessibilityLabel": "天気：{{kind}}",
+    "accessibilityLabel": "1時間後の天気：{{kind}}",
+    "forecastLead": "1時間後",
     "kind": {
       "noRain": "晴れ",
-      "rainSoon": "曇り",
       "lightRain": "小雨",
       "rain": "雨",
       "heavyRain": "大雨"

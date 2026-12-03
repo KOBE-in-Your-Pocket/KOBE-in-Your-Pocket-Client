@@ -388,10 +388,10 @@
     }
   },
   "weather": {
-    "accessibilityLabel": "날씨: {{kind}}",
+    "accessibilityLabel": "1시간 후 날씨: {{kind}}",
+    "forecastLead": "1시간 후",
     "kind": {
       "noRain": "맑음",
-      "rainSoon": "흐림",
       "lightRain": "약한 비",
       "rain": "비",
       "heavyRain": "강한 비"
