@@ -104,7 +104,8 @@
       "title": "관광 스폿",
       "subtitle": "주변 스폿",
       "loadError": "스폿을 불러올 수 없습니다.",
-      "routeButton": "경로"
+      "routeButton": "경로",
+      "rankBadge": "{{rank}}위"
     },
     "ranking": {
       "title": "랭킹"

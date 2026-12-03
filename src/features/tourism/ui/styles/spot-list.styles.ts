@@ -65,6 +65,12 @@ export const styles = StyleSheet.create({
     alignItems: 'center',
     gap: Spacing.two,
   },
+  // ランキング表示中だけ、順位のバッジを画像の左上に重ねる（#844）。
+  topLeft: {
+    position: 'absolute',
+    top: Spacing.two,
+    left: Spacing.two,
+  },
   distanceBadge: {
     backgroundColor: 'rgba(0, 0, 0, 0.65)',
     borderRadius: Spacing.three,

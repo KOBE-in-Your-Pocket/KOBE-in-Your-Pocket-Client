@@ -104,7 +104,9 @@ export function SpotList({
     <FlatList
       data={spotsWithDistance}
       keyExtractor={(spot) => spot.id}
-      renderItem={({ item }) => <SpotListItem spot={item} />}
+      renderItem={({ item, index }) => (
+        <SpotListItem spot={item} rank={sortOrder === 'ranking' ? index + 1 : undefined} />
+      )}
       ListHeaderComponent={showHeader ? renderListHeader : undefined}
       contentContainerStyle={styles.listContent}
       refreshControl={<RefreshControl refreshing={isRefreshing} onRefresh={handleRefresh} />}

@@ -19,6 +19,10 @@ describe('locale files', () => {
     expect(LOCALES[language].tourism.ranking.title).toBeTruthy();
   });
 
+  it.each(SUPPORTED_LANGUAGES)('%s に観光一覧カードの順位バッジの翻訳がある', (language) => {
+    expect(LOCALES[language].tourism.spotList.rankBadge).toContain('{{rank}}');
+  });
+
   it.each(SUPPORTED_LANGUAGES)('%s に避難所カードの電話番号ラベルの翻訳がある', (language) => {
     expect(LOCALES[language].evacuation.shelterCard.phoneLabel).toBeTruthy();
   });

@@ -12,7 +12,10 @@ const mockRecordSpotView = jest.fn();
 const mockCoords = jest.fn<{ latitude: number; longitude: number } | null, []>(() => null);
 
 jest.mock('react-i18next', () => ({
-  useTranslation: () => ({ t: (key: string) => key }),
+  useTranslation: () => ({
+    t: (key: string, options?: { rank?: number }) =>
+      key === 'tourism.spotList.rankBadge' ? `rank:${options?.rank}` : key,
+  }),
 }));
 
 jest.mock('expo-router', () => ({
@@ -211,10 +214,26 @@ describe('SpotList', () => {
     render(<SpotList />);
 
     const rows = screen.getAllByRole('button', { name: /神戸ポートタワー|布引の滝/ });
-    // spot-b（viewCount: 10）が spot-a（viewCount: 1）より上に来る。
+    // spot-b（viewCount: 10）が 1 位、spot-a（viewCount: 1）が 2 位になる。
     expect(rows.map((row) => row.props.accessibilityLabel)).toEqual([
-      '布引の滝',
-      '神戸ポートタワー',
+      'rank:1 布引の滝',
+      'rank:2 神戸ポートタワー',
     ]);
+  });
+
+  it('並びが「ランキング」のときは、各行に並び順どおりの順位バッジを表示する（#844）', () => {
+    useSpotSortStore.setState({ sortOrder: 'ranking' });
+
+    render(<SpotList />);
+
+    // spot-b（viewCount: 10）が 1 位、spot-a（viewCount: 1）が 2 位。
+    expect(screen.getByText('rank:1', { includeHiddenElements: true })).toBeTruthy();
+    expect(screen.getByText('rank:2', { includeHiddenElements: true })).toBeTruthy();
+  });
+
+  it('並びが「すべて」のときは順位バッジを表示しない', () => {
+    render(<SpotList />);
+
+    expect(screen.queryByText(/^rank:/, { includeHiddenElements: true })).toBeNull();
   });
 });
