@@ -90,13 +90,15 @@ const spots: Spot[] = [
   },
 ];
 
+const mockUseFilteredSpots = jest.fn((_forcedGenre?: string) => ({
+  data: spots,
+  isPending: false,
+  isError: false,
+  refetch: jest.fn(),
+}));
+
 jest.mock('../../../application/use-filtered-spots', () => ({
-  useFilteredSpots: () => ({
-    data: spots,
-    isPending: false,
-    isError: false,
-    refetch: jest.fn(),
-  }),
+  useFilteredSpots: (forcedGenre?: string) => mockUseFilteredSpots(forcedGenre),
 }));
 
 // 押したときの追加・削除や未ログイン時の案内は spot-favorite-button.test.tsx で確認済み。
@@ -119,6 +121,7 @@ describe('SpotList', () => {
     mockNavigate.mockClear();
     mockFavoritePress.mockClear();
     mockRecordSpotView.mockClear();
+    mockUseFilteredSpots.mockClear();
     mockCoords.mockReturnValue(null);
     // zustand はモジュール全体で共有されるため、他のテストの選択が残らないようにする。
     useSpotSortStore.setState({ sortOrder: 'all' });
@@ -235,5 +238,20 @@ describe('SpotList', () => {
     render(<SpotList />);
 
     expect(screen.queryByText(/^rank:/, { includeHiddenElements: true })).toBeNull();
+  });
+
+  it('forcedSortOrder を渡すと、useSpotSortStore の値ではなくそれを使って並べ替える（#852レビュー対応）', () => {
+    useSpotSortStore.setState({ sortOrder: 'all' });
+
+    render(<SpotList forcedSortOrder="ranking" />);
+
+    // store は 'all' のままでも、ランキング順（閲覧数の多い spot-b が 1 位）で表示される。
+    expect(screen.getByText('rank:1', { includeHiddenElements: true })).toBeTruthy();
+  });
+
+  it('forcedGenre を渡すと、useGenreFilterStore を書き換えずに useFilteredSpots へそのジャンルを渡す（#852レビュー対応）', () => {
+    render(<SpotList forcedGenre="nature" />);
+
+    expect(mockUseFilteredSpots).toHaveBeenCalledWith('nature');
   });
 });

@@ -36,9 +36,13 @@ export function filterSpotsByKeyword(spots: Spot[], keyword: string): Spot[] {
  *
  * 取得は {@link useSpots}（実 API）に委譲し、selectedGenre でクライアント側フィルタする。
  * 'all' のときは全件を返す。
+ *
+ * `forcedGenre` を渡すと、共有の `useGenreFilterStore` の選択を無視してそのジャンルで絞り込む
+ * （ランキング画面など、観光一覧の絞り込み状態を書き換えずに全ジャンルを対象にしたい場合）。
  */
-export function useFilteredSpots() {
-  const selectedGenre = useGenreFilterStore((state) => state.selectedGenre);
+export function useFilteredSpots(forcedGenre?: SelectedGenre) {
+  const storeGenre = useGenreFilterStore((state) => state.selectedGenre);
+  const selectedGenre = forcedGenre ?? storeGenre;
   const spotsQuery = useSpots();
 
   const data = useMemo(() => {

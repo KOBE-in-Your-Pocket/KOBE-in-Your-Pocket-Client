@@ -1,7 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 
-import { useGenreFilterStore } from '../../../store/use-genre-filter-store';
-import { useSpotSortStore } from '../../../store/use-spot-sort-store';
 import { RankingScreen } from '../ranking-screen';
 
 const mockBack = jest.fn();
@@ -39,12 +37,18 @@ jest.mock('../spot-list', () => ({
   SpotList: ({
     showGenreFilter,
     showHeader,
+    forcedSortOrder,
+    forcedGenre,
   }: {
     showGenreFilter: boolean;
     showHeader: boolean;
+    forcedSortOrder?: string;
+    forcedGenre?: string;
   }) => {
     const { Text } = jest.requireActual<typeof import('react-native')>('react-native');
-    return <Text>{`spot-list:${showGenreFilter}:${showHeader}`}</Text>;
+    return (
+      <Text>{`spot-list:${showGenreFilter}:${showHeader}:${forcedSortOrder}:${forcedGenre}`}</Text>
+    );
   },
 }));
 
@@ -53,37 +57,19 @@ describe('RankingScreen', () => {
     mockBack.mockClear();
     mockReplace.mockClear();
     mockCanGoBack.mockReturnValue(true);
-    useSpotSortStore.setState({ sortOrder: 'all' });
-    useGenreFilterStore.setState({ selectedGenre: 'all' });
   });
 
-  it('タイトルを表示し、ジャンルの絞り込みを出さない観光一覧と同じ見た目で一覧を出す', () => {
+  it('タイトルを表示し、ジャンルの絞り込みチップを出さない観光一覧と同じ見た目で一覧を出す', () => {
     render(<RankingScreen />);
 
     expect(screen.getByText('tourism.ranking.title')).toBeTruthy();
-    expect(screen.getByText('spot-list:false:false')).toBeTruthy();
+    expect(screen.getByText(/^spot-list:false:false:/)).toBeTruthy();
   });
 
-  it('表示中は並び順をランキングにし、離れたらすべてに戻す', () => {
-    const { unmount } = render(<RankingScreen />);
+  it('観光一覧と共有の並び順・ジャンルのstoreは書き換えず、SpotListにその場だけの上書きをpropsで渡す（#852レビュー対応）', () => {
+    render(<RankingScreen />);
 
-    expect(useSpotSortStore.getState().sortOrder).toBe('ranking');
-
-    unmount();
-
-    expect(useSpotSortStore.getState().sortOrder).toBe('all');
-  });
-
-  it('表示中はジャンルの絞り込みをすべてにし、離れたら元のジャンルに戻す（観光一覧で絞り込んだジャンルを引き継がない）', () => {
-    useGenreFilterStore.setState({ selectedGenre: 'nature' });
-
-    const { unmount } = render(<RankingScreen />);
-
-    expect(useGenreFilterStore.getState().selectedGenre).toBe('all');
-
-    unmount();
-
-    expect(useGenreFilterStore.getState().selectedGenre).toBe('nature');
+    expect(screen.getByText('spot-list:false:false:ranking:all')).toBeTruthy();
   });
 
   it('戻るボタンを押すと前の画面へ戻る', () => {
