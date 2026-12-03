@@ -13,6 +13,7 @@ const RIGHT_OFFSET = Spacing.three;
 /**
  * SafeArea 上端からのボタンの位置。ボタンの下端がチップ行の上端にちょうど来るようにする。
  * チップ行と縦に重ならないので、チップ行は右端まで使える（ボタン下に空白を作らない）。
+ * LIST_HEADER_TOP_PADDING はボタンの高さ以上なので 0 以上になり、ボタンはセーフエリアからはみ出さない。
  */
 const TOP_OFFSET = LIST_HEADER_TOP_PADDING - RANKING_BUTTON_SIZE;
 
@@ -28,7 +29,7 @@ export function ListRankingButton() {
   if (listMode !== 'tourism') return null;
 
   return (
-    <View style={[styles.container, { top: insets.top + TOP_OFFSET }]}>
+    <View testID="list-ranking-button" style={[styles.container, { top: insets.top + TOP_OFFSET }]}>
       <SpotRankingButton />
     </View>
   );
