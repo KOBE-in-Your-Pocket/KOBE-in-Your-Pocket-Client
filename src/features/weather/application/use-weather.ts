@@ -5,7 +5,7 @@ import { fetchWeather } from '../infrastructure/api/weather-api';
 export const WEATHER_QUERY_KEY = ['weather'] as const;
 
 // backend のバッチ周期に合わせる
-const WEATHER_STALE_TIME_MS = 15 * 60 * 1000;
+export const WEATHER_STALE_TIME_MS = 15 * 60 * 1000;
 
 // 地図を開いたままでも取り直す間隔（#848）。
 // 地図タブはマウントされ続けるため、これが無いと最初の 1 回しか取得せず、

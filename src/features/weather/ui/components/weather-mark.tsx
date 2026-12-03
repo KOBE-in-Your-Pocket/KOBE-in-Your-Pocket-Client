@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useRefetchWeatherOnForeground } from '../../application/use-refetch-weather-on-foreground';
 import { useWeather } from '../../application/use-weather';
 import { isWeatherOutdated } from '../../domain/weather';
 import { getWeatherMarkKind } from '../../domain/weather-mark';
@@ -41,6 +42,7 @@ export type WeatherMarkProps = {
 /**
  * 地図上部に浮かせる天気マーク。今の天気のマークと種類の名前を出す（#783）。
  * 取得中は何も出さない。取得に失敗したとき・データが古すぎるときは「天気を取得できませんでした」を出す（#784）。
+ * アプリが前面に戻って取り直している間は、データが古くても前の天気を出したままにする（#849）。
  */
 export function WeatherMark({ topOffset = 0 }: WeatherMarkProps) {
   const { t } = useTranslation();
@@ -49,13 +51,15 @@ export function WeatherMark({ topOffset = 0 }: WeatherMarkProps) {
   const insets = useSafeAreaInsets();
   const { data: weather, isPending } = useWeather();
   const nowMs = useNowMs(NOW_REFRESH_INTERVAL_MS);
+  const isRefetchingOnForeground = useRefetchWeatherOnForeground();
 
   if (isPending) return null;
 
   const top = insets.top + Spacing.three + topOffset;
 
-  // 失敗しても前回取得できたデータが新しければ、そちらを出す
-  if (!weather || isWeatherOutdated(weather, nowMs)) {
+  // 失敗しても前回取得できたデータが新しければ、そちらを出す。
+  // 前面に戻った直後の取り直し中は、終わるまで「取得できませんでした」を出さずに前の天気を出しておく
+  if (!weather || (isWeatherOutdated(weather, nowMs) && !isRefetchingOnForeground)) {
     const message = t('weather.unavailable');
     return (
       <View
