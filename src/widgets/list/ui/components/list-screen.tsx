@@ -47,8 +47,9 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
   },
+  // 左右の余白はチップ行のスクロールの中身側に付ける（list-genre-filter.tsx）。
+  // ここで付けると、チップが画面端の手前で切れて見える。
   header: {
-    paddingHorizontal: Spacing.four,
     paddingBottom: Spacing.two,
   },
 });
