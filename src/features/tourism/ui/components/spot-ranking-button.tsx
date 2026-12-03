@@ -3,9 +3,13 @@ import { SymbolView } from 'expo-symbols';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet } from 'react-native';
 
-import { Spacing } from '@/shared/config';
-
 const CROWN_COLOR = '#F5A623';
+
+/**
+ * ボタン一辺の大きさ。タブの右上に固定表示したときにジャンル行の横スクロールと
+ * 重ならないよう、widgets/list 側がこの大きさを基に余白を確保する（#844）。
+ */
+export const RANKING_BUTTON_SIZE = 40;
 
 /**
  * 観光一覧の右上に置く、人気ランキング画面への入口（王冠マーク、#844）。
@@ -31,6 +35,9 @@ export function SpotRankingButton() {
 
 const styles = StyleSheet.create({
   button: {
-    padding: Spacing.two,
+    width: RANKING_BUTTON_SIZE,
+    height: RANKING_BUTTON_SIZE,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });

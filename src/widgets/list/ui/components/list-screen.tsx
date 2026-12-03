@@ -7,8 +7,13 @@ import { ThemedView } from '@/shared/ui';
 
 import { ListGenreFilter } from './list-genre-filter';
 import { ListModeToggle } from './list-mode-toggle';
-import { ListRankingButton } from './list-ranking-button';
+import { ListRankingButton, RANKING_BUTTON_CLEARANCE } from './list-ranking-button';
 import { SwitchableList } from './switchable-list';
+
+// ジャンル行の横スクロールが、右上に固定表示したランキングボタンの下まで出ないように、
+// header 自体の paddingHorizontal（右）を超えて必要な分だけ追加で空ける
+// （CodeRabbit #852 指摘：重ならないようにするため）。
+const GENRE_FILTER_EXTRA_RIGHT_PADDING = Math.max(0, RANKING_BUTTON_CLEARANCE - Spacing.four);
 
 /**
  * 観光スポット・避難所の一覧画面。
@@ -33,7 +38,9 @@ export function ListScreen() {
           },
         ]}
       >
-        <ListGenreFilter />
+        <View style={styles.genreFilterRow}>
+          <ListGenreFilter />
+        </View>
       </View>
       <SwitchableList />
       <ListRankingButton />
@@ -50,5 +57,8 @@ const styles = StyleSheet.create({
   header: {
     paddingHorizontal: Spacing.four,
     paddingBottom: Spacing.two,
+  },
+  genreFilterRow: {
+    paddingRight: GENRE_FILTER_EXTRA_RIGHT_PADDING,
   },
 });
