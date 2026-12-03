@@ -5,6 +5,9 @@ import { Pressable, StyleSheet } from 'react-native';
 
 const CROWN_COLOR = '#F5A623';
 
+/** 王冠アイコンの大きさ。ボタン（RANKING_BUTTON_SIZE）の中に収まる範囲で大きめにする。 */
+const CROWN_ICON_SIZE = 32;
+
 /**
  * ボタン一辺の大きさ。タブの右上に固定表示したときにジャンル行の横スクロールと
  * 重ならないよう、widgets/list 側がこの大きさを基に余白を確保する（#844）。
@@ -27,7 +30,7 @@ export function SpotRankingButton() {
       <SymbolView
         name={{ ios: 'crown.fill', android: 'crown', web: 'crown' }}
         tintColor={CROWN_COLOR}
-        size={24}
+        size={CROWN_ICON_SIZE}
       />
     </Pressable>
   );

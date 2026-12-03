@@ -5,16 +5,16 @@ import { RANKING_BUTTON_SIZE, SpotRankingButton } from '@/features/tourism';
 import { Spacing } from '@/shared/config';
 
 import { useListModeStore } from '../../store/use-list-mode-store';
+import { LIST_HEADER_TOP_PADDING } from './list-header-layout';
 
 /** ボタンの右端（画面右端からの余白）。 */
 const RIGHT_OFFSET = Spacing.three;
 
 /**
- * ボタンが画面右端から占める幅（余白＋ボタン本体）。
- * ジャンル行の横スクロールがここまで出ないよう、list-screen.tsx で余白を確保する
- * ために公開する（CodeRabbit #852 指摘：重ならないようにするため）。
+ * SafeArea 上端からのボタンの位置。ボタンの下端がチップ行の上端にちょうど来るようにする。
+ * チップ行と縦に重ならないので、チップ行は右端まで使える（ボタン下に空白を作らない）。
  */
-export const RANKING_BUTTON_CLEARANCE = RIGHT_OFFSET + RANKING_BUTTON_SIZE;
+const TOP_OFFSET = LIST_HEADER_TOP_PADDING - RANKING_BUTTON_SIZE;
 
 /**
  * タブの右上に固定表示する、ランキング画面への入口（#844）。
@@ -28,7 +28,7 @@ export function ListRankingButton() {
   if (listMode !== 'tourism') return null;
 
   return (
-    <View style={[styles.container, { top: insets.top + Spacing.two }]}>
+    <View style={[styles.container, { top: insets.top + TOP_OFFSET }]}>
       <SpotRankingButton />
     </View>
   );
