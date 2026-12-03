@@ -392,10 +392,10 @@
     }
   },
   "weather": {
-    "accessibilityLabel": "Weather: {{kind}}",
+    "accessibilityLabel": "Weather in 1 hour: {{kind}}",
+    "forecastLead": "In 1 hour",
     "kind": {
       "noRain": "Sunny",
-      "rainSoon": "Cloudy",
       "lightRain": "Light rain",
       "rain": "Rain",
       "heavyRain": "Heavy rain"

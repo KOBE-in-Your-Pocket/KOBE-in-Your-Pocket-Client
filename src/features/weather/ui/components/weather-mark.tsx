@@ -40,7 +40,7 @@ export type WeatherMarkProps = {
 };
 
 /**
- * 地図上部に浮かせる天気マーク。今の天気のマークと種類の名前を出す（#783）。
+ * 地図上部に浮かせる天気マーク。1 時間後（観測時刻から 60 分後）の天気のマークと種類の名前を出す（#783 / #850）。
  * 取得中は何も出さない。取得に失敗したとき・データが古すぎるときは「天気を取得できませんでした」を出す（#784）。
  * アプリが前面に戻って取り直している間は、データが古くても前の天気を出したままにする（#849）。
  */
@@ -106,6 +106,9 @@ export function WeatherMark({ topOffset = 0 }: WeatherMarkProps) {
         style={styles.icon}
         contentFit="contain"
       />
+      <ThemedText style={styles.leadLabel} themeColor="textSecondary">
+        {t('weather.forecastLead')}
+      </ThemedText>
       <ThemedText style={[styles.label, isHeavyRain && { color: heavyRainColor }]}>
         {label}
       </ThemedText>

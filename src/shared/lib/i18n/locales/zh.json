@@ -392,10 +392,10 @@
     }
   },
   "weather": {
-    "accessibilityLabel": "天气：{{kind}}",
+    "accessibilityLabel": "1小时后的天气：{{kind}}",
+    "forecastLead": "1小时后",
     "kind": {
       "noRain": "晴",
-      "rainSoon": "多云",
       "lightRain": "小雨",
       "rain": "雨",
       "heavyRain": "大雨"
