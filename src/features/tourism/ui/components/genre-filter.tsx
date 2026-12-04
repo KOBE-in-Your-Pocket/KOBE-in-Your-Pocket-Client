@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { Pressable, ScrollView } from 'react-native';
+import { Pressable, ScrollView, type StyleProp, type ViewStyle } from 'react-native';
 
 import { useGenreFilterStore } from '../../store/use-genre-filter-store';
 
@@ -18,7 +18,15 @@ const GENRES: SelectedGenre[] = ['all', 'landmark', 'nature', 'history', 'gourme
  * 「すべて」を含む全ジャンルを横スクロールで表示し、タップで
  * `useGenreFilterStore` の selectedGenre を更新する。
  */
-export function GenreFilter() {
+type GenreFilterProps = {
+  /**
+   * 横スクロールの中身に足すスタイル。
+   * 画面の端までスクロールさせたいとき、親の左右余白の代わりにここで paddingHorizontal を渡す。
+   */
+  contentContainerStyle?: StyleProp<ViewStyle>;
+};
+
+export function GenreFilter({ contentContainerStyle }: GenreFilterProps = {}) {
   const { t } = useTranslation();
   const theme = useTheme();
   const { selectedGenre, setSelectedGenre } = useGenreFilterStore();
@@ -28,7 +36,7 @@ export function GenreFilter() {
       horizontal
       showsHorizontalScrollIndicator={false}
       style={styles.scroll}
-      contentContainerStyle={styles.contentContainer}
+      contentContainerStyle={[styles.contentContainer, contentContainerStyle]}
     >
       {GENRES.map((genre) => {
         const isSelected = genre === selectedGenre;

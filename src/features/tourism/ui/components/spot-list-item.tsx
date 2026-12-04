@@ -24,11 +24,13 @@ export type SpotWithDistance = Spot & {
  * 観光スポットの一覧の 1 行（観光一覧・お気に入り一覧で共通）。
  *
  * 押すと詳細へ移る行・経路ボタン・お気に入りマークを持つ。
+ * `rank` を渡すと画像の左上に順位バッジを重ねる（ランキング画面、#844）。
  */
-export function SpotListItem({ spot }: { spot: SpotWithDistance }) {
+export function SpotListItem({ spot, rank }: { spot: SpotWithDistance; rank?: number }) {
   const theme = useTheme();
   const { t } = useTranslation();
   const recordSpotView = useRecordSpotView();
+  const rankLabel = rank !== undefined ? t('tourism.spotList.rankBadge', { rank }) : undefined;
 
   // カードから詳細へ移るときに閲覧を 1 回数える（#835）。詳細から戻ったときは押されないので数えない。
   const handleOpenDetail = () => {
@@ -45,10 +47,21 @@ export function SpotListItem({ spot }: { spot: SpotWithDistance }) {
         <Pressable
           onPress={handleOpenDetail}
           accessibilityRole="button"
-          accessibilityLabel={spot.name}
+          accessibilityLabel={rankLabel ? `${rankLabel} ${spot.name}` : spot.name}
         >
           <View style={styles.imageWrapper}>
             <Image source={{ uri: spot.media.imageUrl }} style={styles.image} contentFit="cover" />
+            {rankLabel ? (
+              // 行の accessibilityLabel 側で読み上げるため、バッジ自体は読み上げに重ねて出さない。
+              <View
+                style={[styles.topLeft, styles.distanceBadge]}
+                pointerEvents="none"
+                accessibilityElementsHidden
+                importantForAccessibility="no-hide-descendants"
+              >
+                <ThemedText style={styles.distanceText}>{rankLabel}</ThemedText>
+              </View>
+            ) : null}
           </View>
 
           <View style={[styles.content, styles.contentPressable]}>

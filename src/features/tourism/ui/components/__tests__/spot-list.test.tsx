@@ -12,7 +12,10 @@ const mockRecordSpotView = jest.fn();
 const mockCoords = jest.fn<{ latitude: number; longitude: number } | null, []>(() => null);
 
 jest.mock('react-i18next', () => ({
-  useTranslation: () => ({ t: (key: string) => key }),
+  useTranslation: () => ({
+    t: (key: string, options?: { rank?: number }) =>
+      key === 'tourism.spotList.rankBadge' ? `rank:${options?.rank}` : key,
+  }),
 }));
 
 jest.mock('expo-router', () => ({
@@ -87,13 +90,15 @@ const spots: Spot[] = [
   },
 ];
 
+const mockUseFilteredSpots = jest.fn((_forcedGenre?: string) => ({
+  data: spots,
+  isPending: false,
+  isError: false,
+  refetch: jest.fn(),
+}));
+
 jest.mock('../../../application/use-filtered-spots', () => ({
-  useFilteredSpots: () => ({
-    data: spots,
-    isPending: false,
-    isError: false,
-    refetch: jest.fn(),
-  }),
+  useFilteredSpots: (forcedGenre?: string) => mockUseFilteredSpots(forcedGenre),
 }));
 
 // 押したときの追加・削除や未ログイン時の案内は spot-favorite-button.test.tsx で確認済み。
@@ -116,6 +121,7 @@ describe('SpotList', () => {
     mockNavigate.mockClear();
     mockFavoritePress.mockClear();
     mockRecordSpotView.mockClear();
+    mockUseFilteredSpots.mockClear();
     mockCoords.mockReturnValue(null);
     // zustand はモジュール全体で共有されるため、他のテストの選択が残らないようにする。
     useSpotSortStore.setState({ sortOrder: 'all' });
@@ -211,10 +217,41 @@ describe('SpotList', () => {
     render(<SpotList />);
 
     const rows = screen.getAllByRole('button', { name: /神戸ポートタワー|布引の滝/ });
-    // spot-b（viewCount: 10）が spot-a（viewCount: 1）より上に来る。
+    // spot-b（viewCount: 10）が 1 位、spot-a（viewCount: 1）が 2 位になる。
     expect(rows.map((row) => row.props.accessibilityLabel)).toEqual([
-      '布引の滝',
-      '神戸ポートタワー',
+      'rank:1 布引の滝',
+      'rank:2 神戸ポートタワー',
     ]);
+  });
+
+  it('並びが「ランキング」のときは、各行に並び順どおりの順位バッジを表示する（#844）', () => {
+    useSpotSortStore.setState({ sortOrder: 'ranking' });
+
+    render(<SpotList />);
+
+    // spot-b（viewCount: 10）が 1 位、spot-a（viewCount: 1）が 2 位。
+    expect(screen.getByText('rank:1', { includeHiddenElements: true })).toBeTruthy();
+    expect(screen.getByText('rank:2', { includeHiddenElements: true })).toBeTruthy();
+  });
+
+  it('並びが「すべて」のときは順位バッジを表示しない', () => {
+    render(<SpotList />);
+
+    expect(screen.queryByText(/^rank:/, { includeHiddenElements: true })).toBeNull();
+  });
+
+  it('forcedSortOrder を渡すと、useSpotSortStore の値ではなくそれを使って並べ替える（#852レビュー対応）', () => {
+    useSpotSortStore.setState({ sortOrder: 'all' });
+
+    render(<SpotList forcedSortOrder="ranking" />);
+
+    // store は 'all' のままでも、ランキング順（閲覧数の多い spot-b が 1 位）で表示される。
+    expect(screen.getByText('rank:1', { includeHiddenElements: true })).toBeTruthy();
+  });
+
+  it('forcedGenre を渡すと、useGenreFilterStore を書き換えずに useFilteredSpots へそのジャンルを渡す（#852レビュー対応）', () => {
+    render(<SpotList forcedGenre="nature" />);
+
+    expect(mockUseFilteredSpots).toHaveBeenCalledWith('nature');
   });
 });
