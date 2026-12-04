@@ -154,7 +154,7 @@ describe('SpotList', () => {
     // Pressable の中に置いたボタンには VoiceOver・TalkBack で移動できないため。
     render(<SpotList />);
 
-    const row = screen.getByLabelText('神戸ポートタワー');
+    const row = screen.getByLabelText(/^神戸ポートタワー/);
 
     expect(within(row).queryByTestId('favorite-spot-a')).toBeNull();
     expect(within(row).queryByLabelText('tourism.spotList.routeButton')).toBeNull();
@@ -180,7 +180,7 @@ describe('SpotList', () => {
   it('行を押すとそのスポットの詳細へ移る', () => {
     render(<SpotList />);
 
-    fireEvent.press(screen.getByLabelText('神戸ポートタワー'));
+    fireEvent.press(screen.getByLabelText(/^神戸ポートタワー/));
 
     expect(mockPush).toHaveBeenCalledWith({
       pathname: '/tourism/[id]',
@@ -191,7 +191,7 @@ describe('SpotList', () => {
   it('行を押して詳細へ移るときに、そのスポットの閲覧を 1 回数える（#835）', () => {
     render(<SpotList />);
 
-    fireEvent.press(screen.getByLabelText('神戸ポートタワー'));
+    fireEvent.press(screen.getByLabelText(/^神戸ポートタワー/));
 
     expect(mockRecordSpotView).toHaveBeenCalledTimes(1);
     expect(mockRecordSpotView).toHaveBeenCalledWith('spot-a');
@@ -225,8 +225,8 @@ describe('SpotList', () => {
     const rows = screen.getAllByRole('button', { name: /神戸ポートタワー|布引の滝/ });
     // spot-b（viewCount: 10）が 1 位、spot-a（viewCount: 1）が 2 位になる。
     expect(rows.map((row) => row.props.accessibilityLabel)).toEqual([
-      'rank:1 布引の滝',
-      'rank:2 神戸ポートタワー',
+      'rank:1 布引の滝 tourism.spot.viewCount:10',
+      'rank:2 神戸ポートタワー tourism.spot.viewCount:1',
     ]);
   });
 
@@ -273,6 +273,18 @@ describe('SpotList', () => {
       expect(screen.getByText('tourism.spot.viewCount:12')).toBeTruthy();
     });
 
+    it('行の読み上げラベルにも閲覧数を含める（ラベルが子の文字の読み上げを置き換えるため）', () => {
+      mockSpots = [
+        { ...spots[0], viewCount: 12 },
+        { ...spots[1], viewCount: 0 },
+      ];
+      render(<SpotList />);
+
+      expect(screen.getByLabelText('神戸ポートタワー tourism.spot.viewCount:12')).toBeTruthy();
+      // 0 回も取れた値なので読み上げる。
+      expect(screen.getByLabelText('布引の滝 tourism.spot.viewCount:0')).toBeTruthy();
+    });
+
     it('閲覧がまだ無い（0 回）ときも、取れた値なので表示する', () => {
       mockSpots = [{ ...spots[0], viewCount: 0 }];
       render(<SpotList />);
@@ -285,6 +297,8 @@ describe('SpotList', () => {
       render(<SpotList />);
 
       expect(screen.queryByTestId('spot-view-count')).toBeNull();
+      // 読み上げラベルも名前だけにする。
+      expect(screen.getByLabelText('神戸ポートタワー')).toBeTruthy();
     });
   });
 });
