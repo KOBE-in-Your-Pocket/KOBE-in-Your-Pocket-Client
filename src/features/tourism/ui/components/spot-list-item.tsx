@@ -10,6 +10,7 @@ import { RATING_STAR_COLOR, styles } from '../../ui/styles/spot-list.styles';
 import { useRecordSpotView } from '../hooks/use-record-spot-view';
 
 import { SpotFavoriteButton } from './spot-favorite-button';
+import { SpotViewCount } from './spot-view-count';
 
 import { formatDistanceKm } from '@/shared/lib/geo';
 import { useTheme } from '@/shared/lib/theme';
@@ -31,6 +32,13 @@ export function SpotListItem({ spot, rank }: { spot: SpotWithDistance; rank?: nu
   const { t } = useTranslation();
   const recordSpotView = useRecordSpotView();
   const rankLabel = rank !== undefined ? t('tourism.spotList.rankBadge', { rank }) : undefined;
+  // 行の accessibilityLabel は子の文字の読み上げを置き換えるため、カードに出す閲覧数（#845）も
+  // 順位（#844）と同じくラベルに含める。取れていないとき（undefined）は含めない。
+  const viewCountLabel =
+    typeof spot.viewCount === 'number'
+      ? t('tourism.spot.viewCount', { count: spot.viewCount })
+      : undefined;
+  const rowLabel = [rankLabel, spot.name, viewCountLabel].filter(Boolean).join(' ');
 
   // カードから詳細へ移るときに閲覧を 1 回数える（#835）。詳細から戻ったときは押されないので数えない。
   const handleOpenDetail = () => {
@@ -47,7 +55,7 @@ export function SpotListItem({ spot, rank }: { spot: SpotWithDistance; rank?: nu
         <Pressable
           onPress={handleOpenDetail}
           accessibilityRole="button"
-          accessibilityLabel={rankLabel ? `${rankLabel} ${spot.name}` : spot.name}
+          accessibilityLabel={rowLabel}
         >
           <View style={styles.imageWrapper}>
             <Image source={{ uri: spot.media.imageUrl }} style={styles.image} contentFit="cover" />
@@ -102,6 +110,9 @@ export function SpotListItem({ spot, rank }: { spot: SpotWithDistance; rank?: nu
                 {spot.businessHours}
               </ThemedText>
             </View>
+
+            {/* 一覧 API が返す閲覧数（backend#263）を出す。無いときは何も出ない（#845）。 */}
+            <SpotViewCount viewCount={spot.viewCount} />
           </View>
         </Pressable>
 

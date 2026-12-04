@@ -32,9 +32,10 @@ export type Spot = {
    */
   rating?: SpotRating;
   /**
-   * 閲覧数（全期間の合計、#836）。backend は詳細 API（`GET /api/v1/tourism/spots/{id}`）でだけ返し、
-   * 一覧には含めない。取れていないとき（一覧のキャッシュを仮表示している間など）は `undefined` で、
-   * UI 側は表示しない。閲覧がまだ無いスポットは `0`。
+   * 閲覧数（全期間の合計、#836）。詳細 API（`GET /api/v1/tourism/spots/{id}`）と
+   * 一覧 API（`GET /api/v1/tourism/spots`、backend#263）の両方が返す。
+   * 取れていないときは `undefined` で、UI 側（一覧のカード・詳細とも、#845）は表示しない。
+   * 閲覧がまだ無いスポットは `0`。
    */
   viewCount?: number;
 };
