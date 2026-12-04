@@ -422,16 +422,16 @@ describe('SpotDetailContent', () => {
       render(<SpotDetailContent spot={{ ...mockSpot, viewCount: 12 }} />);
 
       expect(screen.getByTestId('spot-view-count')).toBeTruthy();
-      expect(screen.getByText('tourism.spotDetail.viewCount:12')).toBeTruthy();
+      expect(screen.getByText('tourism.spot.viewCount:12')).toBeTruthy();
     });
 
     it('閲覧がまだ無い（0 回）ときも、取れた値なので表示する', () => {
       render(<SpotDetailContent spot={{ ...mockSpot, viewCount: 0 }} />);
 
-      expect(screen.getByText('tourism.spotDetail.viewCount:0')).toBeTruthy();
+      expect(screen.getByText('tourism.spot.viewCount:0')).toBeTruthy();
     });
 
-    it('閲覧数が取れていないとき（一覧のキャッシュを仮表示している間など）は何も表示しない', () => {
+    it('閲覧数が取れていないとき（一覧のキャッシュを仮表示していて、一覧が閲覧数を返さないときなど）は何も表示しない', () => {
       render(<SpotDetailContent spot={mockSpot} />);
 
       expect(screen.queryByTestId('spot-view-count')).toBeNull();

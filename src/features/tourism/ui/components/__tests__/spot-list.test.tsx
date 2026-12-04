@@ -11,7 +11,10 @@ const mockRecordSpotView = jest.fn();
 const mockCoords = jest.fn<{ latitude: number; longitude: number } | null, []>(() => null);
 
 jest.mock('react-i18next', () => ({
-  useTranslation: () => ({ t: (key: string) => key }),
+  useTranslation: () => ({
+    t: (key: string, options?: { count?: number }) =>
+      options?.count === undefined ? key : `${key}:${options.count}`,
+  }),
 }));
 
 jest.mock('expo-router', () => ({
@@ -83,9 +86,12 @@ const spots: Spot[] = [
   },
 ];
 
+// 閲覧数の有無を変えて確かめるため、テストごとに差し替えられるようにする。
+let mockSpots: Spot[] = spots;
+
 jest.mock('../../../application/use-filtered-spots', () => ({
   useFilteredSpots: () => ({
-    data: spots,
+    data: mockSpots,
     isPending: false,
     isError: false,
     refetch: jest.fn(),
@@ -113,6 +119,7 @@ describe('SpotList', () => {
     mockFavoritePress.mockClear();
     mockRecordSpotView.mockClear();
     mockCoords.mockReturnValue(null);
+    mockSpots = spots;
   });
 
   it('各行に、その行のスポットのお気に入りマークを画像の上の見た目で表示する', () => {
@@ -197,5 +204,28 @@ describe('SpotList', () => {
     });
     // 詳細へは移らないので閲覧は数えない。
     expect(mockRecordSpotView).not.toHaveBeenCalled();
+  });
+
+  describe('閲覧数（#845）', () => {
+    it('閲覧数が取れたスポットのカードには「閲覧数 ○回」を表示する', () => {
+      mockSpots = [{ ...spots[0], viewCount: 12 }, spots[1]];
+      render(<SpotList />);
+
+      expect(screen.getAllByTestId('spot-view-count')).toHaveLength(1);
+      expect(screen.getByText('tourism.spot.viewCount:12')).toBeTruthy();
+    });
+
+    it('閲覧がまだ無い（0 回）ときも、取れた値なので表示する', () => {
+      mockSpots = [{ ...spots[0], viewCount: 0 }];
+      render(<SpotList />);
+
+      expect(screen.getByText('tourism.spot.viewCount:0')).toBeTruthy();
+    });
+
+    it('閲覧数が取れていないとき（一覧が閲覧数を返す前など）は何も表示しない', () => {
+      render(<SpotList />);
+
+      expect(screen.queryByTestId('spot-view-count')).toBeNull();
+    });
   });
 });

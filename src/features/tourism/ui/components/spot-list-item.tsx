@@ -10,6 +10,7 @@ import { RATING_STAR_COLOR, styles } from '../../ui/styles/spot-list.styles';
 import { useRecordSpotView } from '../hooks/use-record-spot-view';
 
 import { SpotFavoriteButton } from './spot-favorite-button';
+import { SpotViewCount } from './spot-view-count';
 
 import { formatDistanceKm } from '@/shared/lib/geo';
 import { useTheme } from '@/shared/lib/theme';
@@ -89,6 +90,9 @@ export function SpotListItem({ spot }: { spot: SpotWithDistance }) {
                 {spot.businessHours}
               </ThemedText>
             </View>
+
+            {/* backend の一覧が閲覧数を返すまで（backend#263）は viewCount が無く、何も出ない（#845）。 */}
+            <SpotViewCount viewCount={spot.viewCount} />
           </View>
         </Pressable>
 

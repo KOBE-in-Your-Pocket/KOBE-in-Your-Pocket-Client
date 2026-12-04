@@ -37,6 +37,7 @@ import { ReviewForm } from './review-form';
 import { ReportReviewModal } from './report-review-modal';
 import { ReviewLanguageFilter, type ReviewLangFilter } from './review-language-filter';
 import { SpotFavoriteButton } from './spot-favorite-button';
+import { SpotViewCount } from './spot-view-count';
 
 import { SpotMannerSection } from '@/features/manner';
 import { SignInModal, useCurrentUser, UserAvatar } from '@/features/user';
@@ -559,18 +560,7 @@ export function SpotDetailContent({ spot }: { spot: Spot }) {
             </ThemedText>
           </View>
 
-          {typeof spot.viewCount === 'number' ? (
-            <View style={styles.hoursRow} testID="spot-view-count">
-              <SymbolView
-                tintColor={theme.textSecondary}
-                name={{ ios: 'eye', android: 'visibility', web: 'visibility' }}
-                size={14}
-              />
-              <ThemedText type="small" themeColor="textSecondary">
-                {t('tourism.spotDetail.viewCount', { count: spot.viewCount })}
-              </ThemedText>
-            </View>
-          ) : null}
+          <SpotViewCount viewCount={spot.viewCount} />
 
           {spot.address.trim() !== '' && (
             <Pressable

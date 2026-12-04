@@ -100,6 +100,9 @@
     "emailRateLimited": "The confirmation email limit has been reached. Please wait a while and try again."
   },
   "tourism": {
+    "spot": {
+      "viewCount": "Views: {{count}}"
+    },
     "spotList": {
       "title": "Tourist Spots",
       "subtitle": "Nearby spots",
@@ -115,8 +118,7 @@
       "locationLabel": "Location",
       "notFound": "Spot not found.",
       "loadError": "Could not load spot details.",
-      "openDirectionsButton": "Start navigation",
-      "viewCount": "Views: {{count}}"
+      "openDirectionsButton": "Start navigation"
     },
     "reviewList": {
       "heading": "Reviews",
