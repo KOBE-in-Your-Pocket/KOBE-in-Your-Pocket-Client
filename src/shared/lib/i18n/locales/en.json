@@ -104,7 +104,11 @@
       "title": "Tourist Spots",
       "subtitle": "Nearby spots",
       "loadError": "Could not load spots.",
-      "routeButton": "Route"
+      "routeButton": "Route",
+      "rankBadge": "No. {{rank}}"
+    },
+    "ranking": {
+      "title": "Ranking"
     },
     "spotDetail": {
       "back": "Back",
