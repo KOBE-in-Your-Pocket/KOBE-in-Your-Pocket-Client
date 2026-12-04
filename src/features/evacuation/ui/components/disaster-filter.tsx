@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { Pressable, ScrollView } from 'react-native';
+import { Pressable, ScrollView, type StyleProp, type ViewStyle } from 'react-native';
 
 import { DISASTER_TYPES } from '../../domain/evacuation-shelter';
 import { useDisasterFilterStore } from '../../store/use-disaster-filter-store';
@@ -19,7 +19,15 @@ import { ThemedText } from '@/shared/ui';
  * 全災害種別を横スクロールで並べ、タップで `useDisasterFilterStore` の
  * selectedDisasters を切り替える。複数選択でき、何も選ばなければ全件表示になる。
  */
-export function DisasterFilter() {
+type DisasterFilterProps = {
+  /**
+   * 横スクロールの中身に足すスタイル。
+   * 画面の端までスクロールさせたいとき、親の左右余白の代わりにここで paddingHorizontal を渡す。
+   */
+  contentContainerStyle?: StyleProp<ViewStyle>;
+};
+
+export function DisasterFilter({ contentContainerStyle }: DisasterFilterProps = {}) {
   const { t } = useTranslation();
   const theme = useTheme();
   const selectedDisasters = useDisasterFilterStore((state) => state.selectedDisasters);
@@ -30,7 +38,7 @@ export function DisasterFilter() {
       horizontal
       showsHorizontalScrollIndicator={false}
       style={styles.scroll}
-      contentContainerStyle={styles.contentContainer}
+      contentContainerStyle={[styles.contentContainer, contentContainerStyle]}
     >
       {DISASTER_TYPES.map((disaster) => {
         const isSelected = selectedDisasters.includes(disaster);

@@ -35,6 +35,10 @@ export const styles = StyleSheet.create({
   unavailableLabel: {
     fontSize: 13,
   },
+  // 「1時間後」の添え書き。種類の名前より控えめにする（#850）
+  leadLabel: {
+    fontSize: 12,
+  },
   label: {
     fontSize: 14,
     fontWeight: '600',

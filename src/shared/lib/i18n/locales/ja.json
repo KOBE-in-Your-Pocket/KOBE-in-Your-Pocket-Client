@@ -107,7 +107,11 @@
       "title": "観光スポット",
       "subtitle": "近くのスポット",
       "loadError": "スポットを読み込めませんでした。",
-      "routeButton": "経路"
+      "routeButton": "経路",
+      "rankBadge": "{{rank}}位"
+    },
+    "ranking": {
+      "title": "ランキング"
     },
     "spotDetail": {
       "back": "戻る",
@@ -390,10 +394,10 @@
     }
   },
   "weather": {
-    "accessibilityLabel": "天気：{{kind}}",
+    "accessibilityLabel": "1時間後の天気：{{kind}}",
+    "forecastLead": "1時間後",
     "kind": {
       "noRain": "晴れ",
-      "rainSoon": "曇り",
       "lightRain": "小雨",
       "rain": "雨",
       "heavyRain": "大雨"

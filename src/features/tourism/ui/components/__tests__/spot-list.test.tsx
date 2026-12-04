@@ -2,6 +2,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react-native
 import { Pressable as MockPressable, Text as MockText } from 'react-native';
 
 import type { Spot } from '../../../domain/spot';
+import { useSpotSortStore } from '../../../store/use-spot-sort-store';
 import { SpotList } from '../spot-list';
 
 const mockPush = jest.fn();
@@ -12,8 +13,10 @@ const mockCoords = jest.fn<{ latitude: number; longitude: number } | null, []>((
 
 jest.mock('react-i18next', () => ({
   useTranslation: () => ({
-    t: (key: string, options?: { count?: number }) =>
-      options?.count === undefined ? key : `${key}:${options.count}`,
+    t: (key: string, options?: { rank?: number; count?: number }) => {
+      if (key === 'tourism.spotList.rankBadge') return `rank:${options?.rank}`;
+      return options?.count === undefined ? key : `${key}:${options.count}`;
+    },
   }),
 }));
 
@@ -72,6 +75,8 @@ const spots: Spot[] = [
     businessHours: '9:00-21:00',
     category: { label: 'Landmark' },
     media: { imageUrl: 'https://example.com/a.jpg' },
+    // 閲覧数は spot-b より少ない（ランキングの並び替えテストで使う）。
+    viewCount: 1,
   },
   {
     id: 'spot-b',
@@ -83,19 +88,22 @@ const spots: Spot[] = [
     businessHours: '終日',
     category: { label: 'Nature' },
     media: { imageUrl: 'https://example.com/b.jpg' },
+    viewCount: 10,
   },
 ];
 
-// 閲覧数の有無を変えて確かめるため、テストごとに差し替えられるようにする。
+// 閲覧数の有無を変えて確かめるため、テストごとに差し替えられるようにする（#845）。
 let mockSpots: Spot[] = spots;
 
+const mockUseFilteredSpots = jest.fn((_forcedGenre?: string) => ({
+  data: mockSpots,
+  isPending: false,
+  isError: false,
+  refetch: jest.fn(),
+}));
+
 jest.mock('../../../application/use-filtered-spots', () => ({
-  useFilteredSpots: () => ({
-    data: mockSpots,
-    isPending: false,
-    isError: false,
-    refetch: jest.fn(),
-  }),
+  useFilteredSpots: (forcedGenre?: string) => mockUseFilteredSpots(forcedGenre),
 }));
 
 // 押したときの追加・削除や未ログイン時の案内は spot-favorite-button.test.tsx で確認済み。
@@ -118,8 +126,11 @@ describe('SpotList', () => {
     mockNavigate.mockClear();
     mockFavoritePress.mockClear();
     mockRecordSpotView.mockClear();
+    mockUseFilteredSpots.mockClear();
     mockCoords.mockReturnValue(null);
     mockSpots = spots;
+    // zustand はモジュール全体で共有されるため、他のテストの選択が残らないようにする。
+    useSpotSortStore.setState({ sortOrder: 'all' });
   });
 
   it('各行に、その行のスポットのお気に入りマークを画像の上の見た目で表示する', () => {
@@ -206,9 +217,56 @@ describe('SpotList', () => {
     expect(mockRecordSpotView).not.toHaveBeenCalled();
   });
 
+  it('並びが「ランキング」のときは、絞り込み済みの一覧（useFilteredSpots の結果）でも閲覧数の多い順になる（#843）', () => {
+    useSpotSortStore.setState({ sortOrder: 'ranking' });
+
+    render(<SpotList />);
+
+    const rows = screen.getAllByRole('button', { name: /神戸ポートタワー|布引の滝/ });
+    // spot-b（viewCount: 10）が 1 位、spot-a（viewCount: 1）が 2 位になる。
+    expect(rows.map((row) => row.props.accessibilityLabel)).toEqual([
+      'rank:1 布引の滝',
+      'rank:2 神戸ポートタワー',
+    ]);
+  });
+
+  it('並びが「ランキング」のときは、各行に並び順どおりの順位バッジを表示する（#844）', () => {
+    useSpotSortStore.setState({ sortOrder: 'ranking' });
+
+    render(<SpotList />);
+
+    // spot-b（viewCount: 10）が 1 位、spot-a（viewCount: 1）が 2 位。
+    expect(screen.getByText('rank:1', { includeHiddenElements: true })).toBeTruthy();
+    expect(screen.getByText('rank:2', { includeHiddenElements: true })).toBeTruthy();
+  });
+
+  it('並びが「すべて」のときは順位バッジを表示しない', () => {
+    render(<SpotList />);
+
+    expect(screen.queryByText(/^rank:/, { includeHiddenElements: true })).toBeNull();
+  });
+
+  it('forcedSortOrder を渡すと、useSpotSortStore の値ではなくそれを使って並べ替える（#852レビュー対応）', () => {
+    useSpotSortStore.setState({ sortOrder: 'all' });
+
+    render(<SpotList forcedSortOrder="ranking" />);
+
+    // store は 'all' のままでも、ランキング順（閲覧数の多い spot-b が 1 位）で表示される。
+    expect(screen.getByText('rank:1', { includeHiddenElements: true })).toBeTruthy();
+  });
+
+  it('forcedGenre を渡すと、useGenreFilterStore を書き換えずに useFilteredSpots へそのジャンルを渡す（#852レビュー対応）', () => {
+    render(<SpotList forcedGenre="nature" />);
+
+    expect(mockUseFilteredSpots).toHaveBeenCalledWith('nature');
+  });
+
   describe('閲覧数（#845）', () => {
     it('閲覧数が取れたスポットのカードには「閲覧数 ○回」を表示する', () => {
-      mockSpots = [{ ...spots[0], viewCount: 12 }, spots[1]];
+      mockSpots = [
+        { ...spots[0], viewCount: 12 },
+        { ...spots[1], viewCount: undefined },
+      ];
       render(<SpotList />);
 
       expect(screen.getAllByTestId('spot-view-count')).toHaveLength(1);
@@ -223,6 +281,7 @@ describe('SpotList', () => {
     });
 
     it('閲覧数が取れていないとき（一覧が閲覧数を返す前など）は何も表示しない', () => {
+      mockSpots = spots.map((spot) => ({ ...spot, viewCount: undefined }));
       render(<SpotList />);
 
       expect(screen.queryByTestId('spot-view-count')).toBeNull();

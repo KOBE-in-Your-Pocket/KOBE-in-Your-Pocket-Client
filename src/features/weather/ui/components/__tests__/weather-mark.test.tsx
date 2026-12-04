@@ -2,12 +2,17 @@ import { act, render, screen } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
 import { Text as MockText, type StyleProp, type TextStyle } from 'react-native';
 
+import { useRefetchWeatherOnForeground } from '../../../application/use-refetch-weather-on-foreground';
 import { useWeather } from '../../../application/use-weather';
 import type { Weather } from '../../../domain/weather';
 import { WeatherMark } from '../weather-mark';
 
 jest.mock('../../../application/use-weather', () => ({
   useWeather: jest.fn(),
+}));
+
+jest.mock('../../../application/use-refetch-weather-on-foreground', () => ({
+  useRefetchWeatherOnForeground: jest.fn(),
 }));
 
 jest.mock('react-native-safe-area-context', () => ({
@@ -30,6 +35,7 @@ jest.mock('@/shared/ui', () => ({
 }));
 
 const mockUseWeather = jest.mocked(useWeather);
+const mockUseRefetchWeatherOnForeground = jest.mocked(useRefetchWeatherOnForeground);
 
 const OBSERVED_AT = '2026-11-12T05:35:00Z';
 
@@ -38,6 +44,7 @@ const NOW_MS = Date.parse(OBSERVED_AT) + 5 * 60 * 1000;
 
 beforeEach(() => {
   jest.spyOn(Date, 'now').mockReturnValue(NOW_MS);
+  mockUseRefetchWeatherOnForeground.mockReturnValue(false);
 });
 
 afterEach(() => {
@@ -90,7 +97,6 @@ function expectUnavailable() {
 describe('WeatherMark', () => {
   it.each([
     ['noRain', buildWeather(0, [0, 0])],
-    ['rainSoon', buildWeather(0, [0, 1])],
     ['lightRain', buildWeather(1)],
     ['rain', buildWeather(5)],
     ['heavyRain', buildWeather(20)],
@@ -103,6 +109,18 @@ describe('WeatherMark', () => {
     expect(screen.getByTestId('weather-mark').props.accessibilityLabel).toBe(
       `weather.accessibilityLabel:${JSON.stringify({ kind: `weather.kind.${kind}` })}`,
     );
+  });
+
+  it('1 時間後の天気だとわかる文言を添える（#850）', () => {
+    mockWeather(buildWeather(0));
+    render(<WeatherMark />);
+    expect(screen.getByText('weather.forecastLead')).toBeTruthy();
+  });
+
+  it('今雨が降っていても、60 分後の予報が晴れなら晴れのマークを出す（#850）', () => {
+    mockWeather(buildWeather(20, [20, 20, 20, 20, 20, 0]));
+    render(<WeatherMark />);
+    expect(screen.getByTestId('weather-mark-icon-noRain')).toBeTruthy();
   });
 
   it('強い雨のときだけ注意の色の枠を付ける', () => {
@@ -169,6 +187,35 @@ describe('WeatherMark', () => {
     } finally {
       jest.useRealTimers();
     }
+  });
+
+  describe('アプリが前面に戻ったとき（#849）', () => {
+    const outdatedFetchedAt = new Date(NOW_MS - 30 * 60 * 1000 - 1).toISOString();
+
+    it('取り直しの最中は、データが古くても前の天気を出したままにする', () => {
+      mockUseRefetchWeatherOnForeground.mockReturnValue(true);
+      mockWeather(buildWeather(5, [], outdatedFetchedAt));
+      render(<WeatherMark />);
+      expect(screen.getByTestId('weather-mark-icon-rain')).toBeTruthy();
+      expect(screen.queryByTestId('weather-mark-unavailable')).toBeNull();
+    });
+
+    it('取り直しが終わってもデータが古いままなら「天気を取得できませんでした」を出す', () => {
+      mockUseRefetchWeatherOnForeground.mockReturnValue(true);
+      mockWeather(buildWeather(5, [], outdatedFetchedAt));
+      const { rerender } = render(<WeatherMark />);
+
+      mockUseRefetchWeatherOnForeground.mockReturnValue(false);
+      rerender(<WeatherMark />);
+      expectUnavailable();
+    });
+
+    it('取り直しの最中でも、データが無ければ「天気を取得できませんでした」を出す', () => {
+      mockUseRefetchWeatherOnForeground.mockReturnValue(true);
+      mockWeather(null);
+      render(<WeatherMark />);
+      expectUnavailable();
+    });
   });
 
   it('失敗した表示も topOffset の分だけ下げて置く', () => {
