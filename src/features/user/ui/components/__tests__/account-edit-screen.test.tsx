@@ -197,6 +197,26 @@ describe('AccountEditScreen', () => {
     expect(mockUploadMyIcon).not.toHaveBeenCalled();
   });
 
+  it('長めの Apple の名前（上限以内）のまま、アイコンだけ変えて保存できる', async () => {
+    // 以前は画面側の上限が 50 だったため、backend が受け付ける 51〜100 文字の名前で保存できなかった（#691）。
+    const longAppleName = 'Alexandria Montgomery-Fitzgerald '.repeat(3).trim();
+    expect(longAppleName.length).toBeGreaterThan(50);
+    useAuthStore.setState({ currentUser: { ...USER, name: longAppleName } });
+    mockPickProfileIcon.mockResolvedValue(PICKED);
+    renderScreen();
+
+    await pickAndOpenCrop();
+    await confirmCrop();
+    const saveButton = screen.getByRole('button', { name: 'settings.accountEdit.save' });
+    expect(saveButton).toBeEnabled();
+    expect(screen.queryByText('settings.accountEdit.nameInvalid')).toBeNull();
+    fireEvent.press(saveButton);
+
+    await waitFor(() => expect(router.back).toHaveBeenCalled());
+    expect(mockUpdateCurrentUser).toHaveBeenCalledWith({ name: longAppleName });
+    expect(mockUploadMyIcon).toHaveBeenCalledWith(NEW_ICON_URI);
+  });
+
   it('アイコンを選んで保存すると画像がアップロードされ、応答の URL が反映される', async () => {
     mockPickProfileIcon.mockResolvedValue(PICKED);
     renderScreen();

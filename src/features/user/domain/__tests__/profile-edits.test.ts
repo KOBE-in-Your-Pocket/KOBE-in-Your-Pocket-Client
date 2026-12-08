@@ -1,8 +1,6 @@
-import {
-  isValidDisplayName,
-  MAX_DISPLAY_NAME_LENGTH,
-  normalizeProfileEdits,
-} from '../profile-edits';
+import { normalizeAppleDisplayName } from '../apple-display-name';
+import { MAX_DISPLAY_NAME_LENGTH } from '../display-name';
+import { isValidDisplayName, normalizeProfileEdits } from '../profile-edits';
 
 describe('isValidDisplayName', () => {
   it('空文字・空白のみは不正', () => {
@@ -20,9 +18,18 @@ describe('isValidDisplayName', () => {
     expect(isValidDisplayName('あ'.repeat(MAX_DISPLAY_NAME_LENGTH + 1))).toBe(false);
   });
 
-  it('サロゲートペア（絵文字）は 1 文字と数える', () => {
-    expect(isValidDisplayName('👍'.repeat(MAX_DISPLAY_NAME_LENGTH))).toBe(true);
-    expect(isValidDisplayName('👍'.repeat(MAX_DISPLAY_NAME_LENGTH + 1))).toBe(false);
+  it('サロゲートペア（絵文字）は backend と同じく 2 と数える', () => {
+    expect(isValidDisplayName('👍'.repeat(MAX_DISPLAY_NAME_LENGTH / 2))).toBe(true);
+    expect(isValidDisplayName(`${'👍'.repeat(MAX_DISPLAY_NAME_LENGTH / 2)}a`)).toBe(false);
+  });
+
+  it('前後の空白は数えない', () => {
+    expect(isValidDisplayName(`  ${'あ'.repeat(MAX_DISPLAY_NAME_LENGTH)}  `)).toBe(true);
+  });
+
+  it('Apple の名前を切り詰めた結果は、そのまま有効な表示名になる', () => {
+    const long = `${'x'.repeat(MAX_DISPLAY_NAME_LENGTH - 1)}😀${'y'.repeat(20)}`;
+    expect(isValidDisplayName(normalizeAppleDisplayName(long) ?? '')).toBe(true);
   });
 });
 

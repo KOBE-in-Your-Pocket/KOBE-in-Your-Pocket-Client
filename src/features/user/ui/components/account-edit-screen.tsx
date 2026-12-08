@@ -17,7 +17,8 @@ import {
 } from '../../application/pick-profile-icon';
 import { useCurrentUser } from '../../application/use-current-user';
 import { useUpdateProfile } from '../../application/use-update-profile';
-import { isValidDisplayName, MAX_DISPLAY_NAME_LENGTH } from '../../domain/profile-edits';
+import { MAX_DISPLAY_NAME_LENGTH } from '../../domain/display-name';
+import { isValidDisplayName } from '../../domain/profile-edits';
 import { IconCropScreen } from './icon-crop-screen';
 import { UserAvatar } from './user-avatar';
 
