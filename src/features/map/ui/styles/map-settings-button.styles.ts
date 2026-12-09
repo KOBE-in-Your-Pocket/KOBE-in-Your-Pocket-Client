@@ -1,6 +1,7 @@
 import { StyleSheet } from 'react-native';
 
 import { Spacing } from '@/shared/config';
+import { MAP_FLOATING_BUTTON_SIZE } from '@/shared/ui';
 
 export const styles = StyleSheet.create({
   // 地図右上に浮かせるアイコンボタン。MapModeToggle は右下固定のため重ならない。
@@ -10,9 +11,9 @@ export const styles = StyleSheet.create({
     zIndex: 1,
   },
   button: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+    width: MAP_FLOATING_BUTTON_SIZE,
+    height: MAP_FLOATING_BUTTON_SIZE,
+    borderRadius: MAP_FLOATING_BUTTON_SIZE / 2,
     alignItems: 'center',
     justifyContent: 'center',
   },

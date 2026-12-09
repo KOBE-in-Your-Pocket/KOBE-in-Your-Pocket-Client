@@ -6,12 +6,11 @@ import { filterSpotsByKeyword } from '../../application/use-filtered-spots';
 import { useSpots } from '../../application/use-spots';
 import { useSpotSearchStore } from '../../store/use-spot-search-store';
 
-import { SEARCH_BAR_HEIGHT } from '../styles/spot-search-bar.styles';
 import { styles } from '../styles/spot-search-empty-notice.styles';
 
 import { Spacing } from '@/shared/config';
 import { useTheme } from '@/shared/lib/theme';
-import { ThemedText } from '@/shared/ui';
+import { MAP_SEARCH_BAR_HEIGHT, ThemedText } from '@/shared/ui';
 
 export type SpotSearchEmptyNoticeProps = {
   /** 検索バー直下から、さらに下げる量（検索バーとの間に別の要素を挟むとき用）。 */
@@ -45,7 +44,7 @@ export function SpotSearchEmptyNotice({ topOffset = 0 }: SpotSearchEmptyNoticePr
       style={[
         styles.container,
         {
-          top: insets.top + Spacing.three + SEARCH_BAR_HEIGHT + Spacing.two + topOffset,
+          top: insets.top + Spacing.three + MAP_SEARCH_BAR_HEIGHT + Spacing.two + topOffset,
           backgroundColor: theme.backgroundElement,
         },
       ]}

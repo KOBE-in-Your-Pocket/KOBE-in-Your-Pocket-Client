@@ -86,6 +86,7 @@ jest.mock('@/shared/ui', () => ({
   ),
   LocationServicesModal: () => null,
   ThemedView: ({ children }: { children: ReactNode }) => <>{children}</>,
+  MAP_SEARCH_BAR_HEIGHT: 52,
 }));
 
 jest.mock('@/features/tourism', () => ({
@@ -94,7 +95,6 @@ jest.mock('@/features/tourism', () => ({
   useRecordSpotView: () => mockRecordSpotView,
   // 観光モードでのみ表示されることを検証できるよう、testID 付きスタブに差し替える。
   SpotSearchBar: () => <MockText testID="spot-search-bar">search</MockText>,
-  SEARCH_BAR_HEIGHT: 52,
   // 0件案内（#788）自体の表示条件は SpotSearchEmptyNotice 自身のテストで検証済みのため、ここでは描画しない。
   SpotSearchEmptyNotice: () => null,
   // キーワード絞り込み本体は use-case 側で検証済みのため、実物をそのまま使う。
@@ -316,7 +316,7 @@ describe('MapScreen のマーカー出し分け', () => {
 
   it('天気マークは tourism モードでは検索バーの下、evacuation モードでは上端に置く（#783）', () => {
     render(<MapScreen />);
-    // SEARCH_BAR_HEIGHT（52）+ Spacing.two（8）だけ下げる
+    // MAP_SEARCH_BAR_HEIGHT（52）+ Spacing.two（8）だけ下げる
     expect(screen.getByTestId('weather-mark').props.children).toBe(60);
 
     act(() => {

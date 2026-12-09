@@ -14,7 +14,6 @@ import type { Spot } from '@/features/tourism';
 import { WEATHER_MARK_HEIGHT, WeatherMark } from '@/features/weather';
 import {
   filterSpotsByKeyword,
-  SEARCH_BAR_HEIGHT,
   SpotSearchBar,
   SpotSearchEmptyNotice,
   useRecordSpotView,
@@ -24,7 +23,7 @@ import {
 import { Spacing } from '@/shared/config';
 import { confirmOpenDirections } from '@/shared/lib/directions';
 import { getDistanceKm, useCurrentLocation } from '@/shared/lib/geo';
-import { LocationServicesModal, Map, ThemedView } from '@/shared/ui';
+import { LocationServicesModal, Map, MAP_SEARCH_BAR_HEIGHT, ThemedView } from '@/shared/ui';
 import type { MapMarker } from '@/shared/ui';
 
 import { useRoute } from '../../application/use-route';
@@ -342,7 +341,7 @@ export function MapScreen() {
       {mapMode === 'tourism' ? (
         <>
           <SpotSearchBar />
-          <WeatherMark topOffset={SEARCH_BAR_HEIGHT + Spacing.two} />
+          <WeatherMark topOffset={MAP_SEARCH_BAR_HEIGHT + Spacing.two} />
           <SpotSearchEmptyNotice topOffset={WEATHER_MARK_HEIGHT + Spacing.two} />
         </>
       ) : (

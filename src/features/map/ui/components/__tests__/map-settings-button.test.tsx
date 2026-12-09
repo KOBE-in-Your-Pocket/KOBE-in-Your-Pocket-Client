@@ -30,6 +30,10 @@ jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
 }));
 
+jest.mock('@/shared/ui', () => ({
+  MAP_FLOATING_BUTTON_SIZE: 40,
+}));
+
 describe('MapSettingsButton', () => {
   it('タップで onPress が呼ばれる', () => {
     const onPress = jest.fn();

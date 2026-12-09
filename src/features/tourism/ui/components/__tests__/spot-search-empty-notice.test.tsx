@@ -35,6 +35,7 @@ jest.mock('react-native-safe-area-context', () => ({
 
 jest.mock('@/shared/ui', () => ({
   ThemedText: ({ children }: { children: ReactNode }) => <MockText>{children}</MockText>,
+  MAP_SEARCH_BAR_HEIGHT: 52,
 }));
 
 const mockSpots = [
