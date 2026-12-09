@@ -33,6 +33,12 @@ jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
 }));
 
+// MapSearchBar 自体の見た目・挙動は shared/ui 側のテストで検証済みのため、ここでは実物を使う。
+// @/shared/ui の barrel は Map（ネイティブ地図）等まで読み込むため、個別パスから取り出す。
+jest.mock('@/shared/ui', () => ({
+  MapSearchBar: jest.requireActual('@/shared/ui/map-search').MapSearchBar,
+}));
+
 describe('SpotSearchBar', () => {
   beforeEach(() => {
     useSpotSearchStore.setState({ keyword: '' });
