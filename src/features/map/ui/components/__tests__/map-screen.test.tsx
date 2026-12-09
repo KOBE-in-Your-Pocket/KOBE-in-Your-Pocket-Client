@@ -9,6 +9,7 @@ import { MapScreen } from '../map-screen';
 // @/features/evacuation はこのファイルでモック化しているが、useMapModeStore と同様に
 // 実物の zustand ストア（同一インスタンス）を取得して直接 setState で操作する。
 import { useShelterRadiusStore } from '@/features/evacuation/store/use-shelter-radius-store';
+import { useShelterSearchStore } from '@/features/evacuation/store/use-shelter-search-store';
 import { useSpotSearchStore } from '@/features/tourism';
 
 import type { ReactNode } from 'react';
@@ -227,6 +228,7 @@ describe('MapScreen のマーカー出し分け', () => {
     useShelterRadiusStore.setState({ selectedRadiusKm: 1 });
     // 既定: 検索キーワードなし（全件表示）。個別テストで上書きする（#787）。
     useSpotSearchStore.setState({ keyword: '' });
+    useShelterSearchStore.setState({ keyword: '' });
     // 既定: 現在地なし・絞り込みなし（全件返す）。個別テストで上書きする。
     mockUseCurrentLocation.mockReturnValue({
       coords: null,
@@ -317,6 +319,29 @@ describe('MapScreen のマーカー出し分け', () => {
 
     expect(screen.queryByTestId('spot-search-bar')).toBeNull();
     expect(screen.getByTestId('shelter-search-bar')).toBeTruthy();
+  });
+
+  it('モードを切り替えても、観光・避難所それぞれの検索キーワードは保持される（#861）', () => {
+    useSpotSearchStore.setState({ keyword: 'スポットA' });
+    useShelterSearchStore.setState({ keyword: '避難所A' });
+
+    const { rerender } = render(<MapScreen />);
+
+    act(() => {
+      useMapModeStore.setState({ mapMode: 'evacuation' });
+    });
+    rerender(<MapScreen />);
+
+    expect(useSpotSearchStore.getState().keyword).toBe('スポットA');
+    expect(useShelterSearchStore.getState().keyword).toBe('避難所A');
+
+    act(() => {
+      useMapModeStore.setState({ mapMode: 'tourism' });
+    });
+    rerender(<MapScreen />);
+
+    expect(useSpotSearchStore.getState().keyword).toBe('スポットA');
+    expect(useShelterSearchStore.getState().keyword).toBe('避難所A');
   });
 
   it('天気マークはどちらのモードでも検索バー直下に置く（#783、#861）', () => {
