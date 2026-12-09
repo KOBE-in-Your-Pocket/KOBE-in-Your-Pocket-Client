@@ -33,8 +33,10 @@ export { EvacuationScreen } from './ui/components/evacuation-screen';
 export { EvacuationShelterCard } from './ui/components/evacuation-shelter-card';
 export { EvacuationShelterDetailScreen } from './ui/components/evacuation-shelter-detail-screen';
 export { ShelterRadiusModal } from './ui/components/shelter-radius-modal';
+export { ShelterSearchBar } from './ui/components/shelter-search-bar';
 export {
   SHELTER_RADIUS_OPTIONS_KM,
   useShelterRadiusStore,
   type ShelterRadiusKm,
 } from './store/use-shelter-radius-store';
+export { useShelterSearchStore } from './store/use-shelter-search-store';

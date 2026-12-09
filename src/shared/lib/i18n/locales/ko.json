@@ -337,6 +337,7 @@
     },
     "search": {
       "placeholder": "관광 스팟 검색",
+      "shelterPlaceholder": "대피소 검색",
       "clear": "검색 지우기",
       "noResults": "검색 결과가 없습니다"
     },

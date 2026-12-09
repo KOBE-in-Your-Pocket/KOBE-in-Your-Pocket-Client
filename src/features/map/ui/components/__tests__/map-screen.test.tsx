@@ -9,6 +9,7 @@ import { MapScreen } from '../map-screen';
 // @/features/evacuation はこのファイルでモック化しているが、useMapModeStore と同様に
 // 実物の zustand ストア（同一インスタンス）を取得して直接 setState で操作する。
 import { useShelterRadiusStore } from '@/features/evacuation/store/use-shelter-radius-store';
+import { useShelterSearchStore } from '@/features/evacuation/store/use-shelter-search-store';
 import { useSpotSearchStore } from '@/features/tourism';
 
 import type { ReactNode } from 'react';
@@ -87,6 +88,7 @@ jest.mock('@/shared/ui', () => ({
   LocationServicesModal: () => null,
   ThemedView: ({ children }: { children: ReactNode }) => <>{children}</>,
   MAP_SEARCH_BAR_HEIGHT: 52,
+  MAP_FLOATING_BUTTON_SIZE: 40,
 }));
 
 jest.mock('@/features/tourism', () => ({
@@ -149,6 +151,8 @@ jest.mock('@/features/evacuation', () => ({
         radius-modal
       </MockText>
     ) : null,
+  // 避難所モードでのみ表示されることを検証できるよう、testID 付きスタブに差し替える（#861）。
+  ShelterSearchBar: () => <MockText testID="shelter-search-bar">shelter-search</MockText>,
 }));
 
 jest.mock('@/shared/lib/geo', () => ({
@@ -182,11 +186,11 @@ jest.mock('expo-router', () => ({
 
 // MapModeToggle は出し分けの対象外なのでスタブ化する。
 jest.mock('../map-mode-toggle', () => ({ MapModeToggle: () => null }));
-// ハンバーガーメニューは onPress 配線の検証用に、testID 付きのスタブにする。
+// ハンバーガーメニューは onPress 配線・topOffset（#861）の検証用に、testID 付きのスタブにする。
 jest.mock('../map-settings-button', () => ({
-  MapSettingsButton: ({ onPress }: { onPress: () => void }) => (
+  MapSettingsButton: ({ onPress, topOffset = 0 }: { onPress: () => void; topOffset?: number }) => (
     <MockText testID="map-settings-button" onPress={onPress}>
-      settings
+      {topOffset}
     </MockText>
   ),
 }));
@@ -224,6 +228,7 @@ describe('MapScreen のマーカー出し分け', () => {
     useShelterRadiusStore.setState({ selectedRadiusKm: 1 });
     // 既定: 検索キーワードなし（全件表示）。個別テストで上書きする（#787）。
     useSpotSearchStore.setState({ keyword: '' });
+    useShelterSearchStore.setState({ keyword: '' });
     // 既定: 現在地なし・絞り込みなし（全件返す）。個別テストで上書きする。
     mockUseCurrentLocation.mockReturnValue({
       coords: null,
@@ -303,18 +308,43 @@ describe('MapScreen のマーカー出し分け', () => {
     expect(screen.getByTestId('marker-shelter-1').props.children).toBe('evacuation');
   });
 
-  it('tourism モードでは検索バーを表示し、evacuation モードでは表示しない（#786）', () => {
+  it('tourism モードでは観光の検索バー、evacuation モードでは避難所の検索バーを表示する（#786、#861）', () => {
     render(<MapScreen />);
     expect(screen.getByTestId('spot-search-bar')).toBeTruthy();
+    expect(screen.queryByTestId('shelter-search-bar')).toBeNull();
 
     act(() => {
       useMapModeStore.setState({ mapMode: 'evacuation' });
     });
 
     expect(screen.queryByTestId('spot-search-bar')).toBeNull();
+    expect(screen.getByTestId('shelter-search-bar')).toBeTruthy();
   });
 
-  it('天気マークは tourism モードでは検索バーの下、evacuation モードでは上端に置く（#783）', () => {
+  it('モードを切り替えても、観光・避難所それぞれの検索キーワードは保持される（#861）', () => {
+    useSpotSearchStore.setState({ keyword: 'スポットA' });
+    useShelterSearchStore.setState({ keyword: '避難所A' });
+
+    const { rerender } = render(<MapScreen />);
+
+    act(() => {
+      useMapModeStore.setState({ mapMode: 'evacuation' });
+    });
+    rerender(<MapScreen />);
+
+    expect(useSpotSearchStore.getState().keyword).toBe('スポットA');
+    expect(useShelterSearchStore.getState().keyword).toBe('避難所A');
+
+    act(() => {
+      useMapModeStore.setState({ mapMode: 'tourism' });
+    });
+    rerender(<MapScreen />);
+
+    expect(useSpotSearchStore.getState().keyword).toBe('スポットA');
+    expect(useShelterSearchStore.getState().keyword).toBe('避難所A');
+  });
+
+  it('天気マークはどちらのモードでも検索バー直下に置く（#783、#861）', () => {
     render(<MapScreen />);
     // MAP_SEARCH_BAR_HEIGHT（52）+ Spacing.two（8）だけ下げる
     expect(screen.getByTestId('weather-mark').props.children).toBe(60);
@@ -323,7 +353,7 @@ describe('MapScreen のマーカー出し分け', () => {
       useMapModeStore.setState({ mapMode: 'evacuation' });
     });
 
-    expect(screen.getByTestId('weather-mark').props.children).toBe(0);
+    expect(screen.getByTestId('weather-mark').props.children).toBe(60);
   });
 
   it('検索キーワードに一致する観光スポットのピンだけを表示する（#787）', () => {
@@ -713,6 +743,15 @@ describe('MapScreen のマーカー出し分け', () => {
       render(<MapScreen />);
 
       expect(screen.getByTestId('map-settings-button')).toBeTruthy();
+    });
+
+    it('検索バーの縦中央に揃うよう topOffset を渡す（#861）', () => {
+      useMapModeStore.setState({ mapMode: 'evacuation' });
+
+      render(<MapScreen />);
+
+      // (MAP_SEARCH_BAR_HEIGHT(52) - MAP_FLOATING_BUTTON_SIZE(40)) / 2 = 6
+      expect(screen.getByTestId('map-settings-button').props.children).toBe(6);
     });
 
     it('ハンバーガーメニューをタップすると半径設定モーダルが開き、閉じると閉じる', () => {
