@@ -339,7 +339,8 @@
       "placeholder": "Search tourist spots",
       "shelterPlaceholder": "Search shelters",
       "clear": "Clear search",
-      "noResults": "No spots found"
+      "noResults": "No spots found",
+      "shelterNoResults": "No shelters found"
     },
     "settings": {
       "open": "Open settings"

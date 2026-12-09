@@ -15,8 +15,10 @@ jest.mock('react-i18next', () => {
 
 // MapSearchBar 自体の見た目・挙動は shared/ui 側のテストで検証済みのため、ここでは実物を使う。
 // @/shared/ui の barrel は Map（ネイティブ地図）等まで読み込むため、個別パスから取り出す。
+// map-search の barrel 経由だと MapSearchEmptyNotice 経由で ThemedText（Fonts 等）まで
+// 読み込まれるため、MapSearchBar 自身のファイルから直接取り出す。
 jest.mock('@/shared/ui', () => ({
-  MapSearchBar: jest.requireActual('@/shared/ui/map-search').MapSearchBar,
+  MapSearchBar: jest.requireActual('@/shared/ui/map-search/map-search-bar').MapSearchBar,
 }));
 
 jest.mock('expo-symbols', () => ({

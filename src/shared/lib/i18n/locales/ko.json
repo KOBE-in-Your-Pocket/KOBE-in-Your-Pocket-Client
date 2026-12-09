@@ -339,7 +339,8 @@
       "placeholder": "관광 스팟 검색",
       "shelterPlaceholder": "대피소 검색",
       "clear": "검색 지우기",
-      "noResults": "검색 결과가 없습니다"
+      "noResults": "검색 결과가 없습니다",
+      "shelterNoResults": "대피소를 찾을 수 없습니다"
     },
     "settings": {
       "open": "설정 열기"

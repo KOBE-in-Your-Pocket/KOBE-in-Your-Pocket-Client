@@ -4,8 +4,6 @@ import { Text as MockText } from 'react-native';
 import { useSpotSearchStore } from '../../../store/use-spot-search-store';
 import { SpotSearchEmptyNotice } from '../spot-search-empty-notice';
 
-import type { ReactNode } from 'react';
-
 const mockUseSpots = jest.fn();
 
 jest.mock('../../../application/use-spots', () => ({
@@ -21,21 +19,9 @@ jest.mock('react-i18next', () => {
   };
 });
 
-jest.mock('@/shared/config', () => ({
-  Spacing: { half: 2, one: 4, two: 8, three: 16, four: 24, five: 32, six: 64 },
-}));
-
-jest.mock('@/shared/lib/theme', () => ({
-  useTheme: () => ({ textSecondary: '#666666', backgroundElement: '#F0F0F3' }),
-}));
-
-jest.mock('react-native-safe-area-context', () => ({
-  useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
-}));
-
 jest.mock('@/shared/ui', () => ({
-  ThemedText: ({ children }: { children: ReactNode }) => <MockText>{children}</MockText>,
-  MAP_SEARCH_BAR_HEIGHT: 52,
+  // 表示条件（0件案内を出すかどうか）だけを検証する。見た目は MapSearchEmptyNotice 自身のテストで検証済み。
+  MapSearchEmptyNotice: ({ message }: { message: string }) => <MockText>{message}</MockText>,
 }));
 
 const mockSpots = [
