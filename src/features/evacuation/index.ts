@@ -1,4 +1,5 @@
 export { bootstrapEvacuationDatabase } from './application/use-cases/bootstrap-evacuation-database';
+export { filterSheltersByKeyword } from './application/use-cases/filter-shelters-by-keyword';
 export {
   filterSheltersWithinRadius,
   SHELTER_MAP_RADIUS_KM,
