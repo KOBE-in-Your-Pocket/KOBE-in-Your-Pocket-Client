@@ -1,4 +1,5 @@
-import { MAX_DISPLAY_NAME_LENGTH, normalizeAppleDisplayName } from '../apple-display-name';
+import { normalizeAppleDisplayName } from '../apple-display-name';
+import { MAX_DISPLAY_NAME_LENGTH } from '../display-name';
 
 describe('normalizeAppleDisplayName', () => {
   it('前後の空白を除く', () => {
@@ -17,6 +18,11 @@ describe('normalizeAppleDisplayName', () => {
   it('サロゲートペアの途中では切らない', () => {
     // 99 文字 + 絵文字（UTF-16 で 2 単位）→ 101 単位。絵文字ごと落とす。
     const result = normalizeAppleDisplayName(`${'x'.repeat(MAX_DISPLAY_NAME_LENGTH - 1)}😀`);
+    expect(result).toBe('x'.repeat(MAX_DISPLAY_NAME_LENGTH - 1));
+  });
+
+  it('切り詰めた結果の末尾の空白も除く', () => {
+    const result = normalizeAppleDisplayName(`${'x'.repeat(MAX_DISPLAY_NAME_LENGTH - 1)} 太郎`);
     expect(result).toBe('x'.repeat(MAX_DISPLAY_NAME_LENGTH - 1));
   });
 });

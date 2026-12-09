@@ -1,3 +1,4 @@
+import { countDisplayNameLength, MAX_DISPLAY_NAME_LENGTH } from './display-name';
 import type { PublicUser } from './public-user';
 
 /** アカウント編集画面で編集できる項目。 */
@@ -15,15 +16,12 @@ export type ProfileUpdateRequest = {
   iconUrl?: '';
 };
 
-/** 表示名の最大文字数。 */
-export const MAX_DISPLAY_NAME_LENGTH = 50;
-
 /**
  * 表示名として保存できるか（前後空白を除いて 1〜{@link MAX_DISPLAY_NAME_LENGTH} 文字）。
- * 絵文字などサロゲートペアを 1 文字と数えるため、コードポイント数で判定する。
+ * 上限と数え方は display-name.ts のルールに従う。
  */
 export function isValidDisplayName(name: string): boolean {
-  const length = [...name.trim()].length;
+  const length = countDisplayNameLength(name.trim());
   return length > 0 && length <= MAX_DISPLAY_NAME_LENGTH;
 }
 
