@@ -6,6 +6,7 @@ import {
   EvacuationShelterCard,
   filterSheltersWithinRadius,
   ShelterRadiusModal,
+  ShelterSearchBar,
   useEvacuationShelters,
   useShelterRadiusStore,
 } from '@/features/evacuation';
@@ -23,7 +24,13 @@ import {
 import { Spacing } from '@/shared/config';
 import { confirmOpenDirections } from '@/shared/lib/directions';
 import { getDistanceKm, useCurrentLocation } from '@/shared/lib/geo';
-import { LocationServicesModal, Map, MAP_SEARCH_BAR_HEIGHT, ThemedView } from '@/shared/ui';
+import {
+  LocationServicesModal,
+  Map,
+  MAP_FLOATING_BUTTON_SIZE,
+  MAP_SEARCH_BAR_HEIGHT,
+  ThemedView,
+} from '@/shared/ui';
 import type { MapMarker } from '@/shared/ui';
 
 import { useRoute } from '../../application/use-route';
@@ -335,23 +342,25 @@ export function MapScreen() {
         selectedMarkerId={selectedMarkerId}
       />
 
-      {/* 検索バーは観光モードのときだけ意味を持つため、このモードでのみ表示する（#786）。
-          天気マーク（#783）は検索バーの直下に置き、0 件の案内はさらにその下へずらして重ならないようにする。
-          避難モードでは検索バーが無いので、天気マークは左上（右上の設定ボタンの反対側）に置く。 */}
+      {/* 検索バーは観光・避難所でそれぞれの検索バーを出し分ける（#786、#861）。
+          天気マーク（#783）はどちらのモードでも検索バー直下に置く。0 件の案内（観光のみ、#788）は
+          さらにその下へずらして重ならないようにする。 */}
+      {mapMode === 'tourism' ? <SpotSearchBar /> : <ShelterSearchBar />}
+      <WeatherMark topOffset={MAP_SEARCH_BAR_HEIGHT + Spacing.two} />
       {mapMode === 'tourism' ? (
-        <>
-          <SpotSearchBar />
-          <WeatherMark topOffset={MAP_SEARCH_BAR_HEIGHT + Spacing.two} />
-          <SpotSearchEmptyNotice topOffset={WEATHER_MARK_HEIGHT + Spacing.two} />
-        </>
-      ) : (
-        <WeatherMark />
-      )}
+        <SpotSearchEmptyNotice topOffset={WEATHER_MARK_HEIGHT + Spacing.two} />
+      ) : null}
 
       <MapModeToggle />
 
-      {/* 避難所の表示半径設定は避難所モードのときだけ意味を持つため、このモードでのみ表示する（#672）。 */}
-      {mapMode === 'evacuation' ? <MapSettingsButton onPress={handleOpenRadiusModal} /> : null}
+      {/* 避難所の表示半径設定は避難所モードのときだけ意味を持つため、このモードでのみ表示する（#672）。
+          検索バーの右横に並ぶよう、検索バーの縦中央に揃える（#861）。 */}
+      {mapMode === 'evacuation' ? (
+        <MapSettingsButton
+          onPress={handleOpenRadiusModal}
+          topOffset={(MAP_SEARCH_BAR_HEIGHT - MAP_FLOATING_BUTTON_SIZE) / 2}
+        />
+      ) : null}
 
       {/* 経路を描画しているときだけ OSM / ORS の帰属表示を出す（ODbL）。 */}
       {route?.coordinates ? <RouteAttribution /> : null}

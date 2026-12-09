@@ -1,6 +1,10 @@
+import { StyleSheet } from 'react-native';
+
 import { fireEvent, render, screen } from '@testing-library/react-native';
 
 import { MapSettingsButton } from '../map-settings-button';
+
+import { Spacing } from '@/shared/config';
 
 jest.mock('react-i18next', () => {
   const translations: Record<string, string> = {
@@ -42,5 +46,19 @@ describe('MapSettingsButton', () => {
     fireEvent.press(screen.getByLabelText('設定を開く'));
 
     expect(onPress).toHaveBeenCalledTimes(1);
+  });
+
+  it('topOffset を指定しないときは insets.top + Spacing.three が top になる', () => {
+    render(<MapSettingsButton onPress={jest.fn()} />);
+
+    const { top } = StyleSheet.flatten(screen.getByLabelText('設定を開く').props.style);
+    expect(top).toBe(Spacing.three);
+  });
+
+  it('topOffset を指定するとさらに下げる（#861、検索バーの縦中央に揃えるため）', () => {
+    render(<MapSettingsButton onPress={jest.fn()} topOffset={6} />);
+
+    const { top } = StyleSheet.flatten(screen.getByLabelText('設定を開く').props.style);
+    expect(top).toBe(Spacing.three + 6);
   });
 });

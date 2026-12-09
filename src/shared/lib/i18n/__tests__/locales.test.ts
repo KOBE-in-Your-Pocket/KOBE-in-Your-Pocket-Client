@@ -15,6 +15,13 @@ describe('locale files', () => {
     expect(locale.map.modeToggle.evacuation).toBeTruthy();
   });
 
+  it.each(SUPPORTED_LANGUAGES)(
+    '%s に避難所検索バーのプレースホルダーの翻訳がある（#861）',
+    (language) => {
+      expect(LOCALES[language].map.search.shelterPlaceholder).toBeTruthy();
+    },
+  );
+
   it.each(SUPPORTED_LANGUAGES)('%s に観光ランキング画面のタイトルの翻訳がある', (language) => {
     expect(LOCALES[language].tourism.ranking.title).toBeTruthy();
   });
