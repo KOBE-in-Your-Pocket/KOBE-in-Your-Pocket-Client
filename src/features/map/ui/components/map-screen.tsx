@@ -4,11 +4,13 @@ import { useTranslation } from 'react-i18next';
 
 import {
   EvacuationShelterCard,
+  filterSheltersByKeyword,
   filterSheltersWithinRadius,
   ShelterRadiusModal,
   ShelterSearchBar,
   useEvacuationShelters,
   useShelterRadiusStore,
+  useShelterSearchStore,
 } from '@/features/evacuation';
 import type { EvacuationShelter } from '@/features/evacuation';
 import type { Spot } from '@/features/tourism';
@@ -47,7 +49,8 @@ export function MapScreen() {
   const mapMode = useMapModeStore((state) => state.mapMode);
   const setMapMode = useMapModeStore((state) => state.setMapMode);
   const selectedRadiusKm = useShelterRadiusStore((state) => state.selectedRadiusKm);
-  const searchKeyword = useSpotSearchStore((state) => state.keyword);
+  const spotSearchKeyword = useSpotSearchStore((state) => state.keyword);
+  const shelterSearchKeyword = useShelterSearchStore((state) => state.keyword);
   const { data: spots } = useSpots();
   const { data: shelters } = useEvacuationShelters();
   const { spotId, shelterId, requestedAt } = useLocalSearchParams<{
@@ -115,18 +118,25 @@ export function MapScreen() {
     setIsRadiusModalOpen(false);
   }, []);
 
-  // 現在地から選択中の半径以内の避難所だけを地図に出す（#594、#676）。マーカーと選択解除判定で共有する。
-  // 「無制限」（selectedRadiusKm === null）のときは絞り込まず全件を対象にする。
-  const visibleShelters = useMemo(() => {
+  // 現在地から選択中の半径以内の避難所（#594、#676）。「無制限」（selectedRadiusKm === null）の
+  // ときは絞り込まず全件を対象にする。
+  const sheltersWithinRadius = useMemo(() => {
     if (selectedRadiusKm === null) return shelters ?? [];
     return filterSheltersWithinRadius(shelters ?? [], coords, selectedRadiusKm);
   }, [shelters, coords, selectedRadiusKm]);
 
+  // 半径内 かつ 検索バーのキーワードに名前が一致する避難所（#862）。マーカーと選択解除判定で共有する。
+  // キーワードが空のときは filterSheltersByKeyword が全件を返すので、半径内の全件になる。
+  const visibleShelters = useMemo(
+    () => filterSheltersByKeyword(sheltersWithinRadius, shelterSearchKeyword),
+    [sheltersWithinRadius, shelterSearchKeyword],
+  );
+
   // 検索バーのキーワードで絞り込んだ観光スポット一覧（#787）。マーカーと選択解除判定で共有する。
   // キーワードが空のときは filterSpotsByKeyword が全件を返す。
   const visibleSpots = useMemo(
-    () => filterSpotsByKeyword(spots ?? [], searchKeyword),
-    [spots, searchKeyword],
+    () => filterSpotsByKeyword(spots ?? [], spotSearchKeyword),
+    [spots, spotSearchKeyword],
   );
 
   // 地図モードに応じて表示するピンを出し分ける。
@@ -134,12 +144,13 @@ export function MapScreen() {
   // mapMode は zustand ストアなので、モード切替で即座に markers が再計算・再描画される。
   const markers = useMemo<MapMarker[]>(() => {
     if (mapMode === 'evacuation') {
-      // 住所タップで選択された避難所が圏外（visibleShelters に無い）でも、必ずピンを出す。
-      const pinnedOutOfRange =
+      // 住所タップで選択された避難所が圏外または検索結果外（visibleShelters に無い）でも、
+      // 必ずピンを出す（#862）。
+      const pinnedOutOfResults =
         selectedShelter && !visibleShelters.some((shelter) => shelter.id === selectedShelter.id)
           ? [selectedShelter]
           : [];
-      return [...visibleShelters, ...pinnedOutOfRange].map((shelter) => ({
+      return [...visibleShelters, ...pinnedOutOfResults].map((shelter) => ({
         id: shelter.id,
         coordinate: shelter.coordinates,
         title: shelter.name,
@@ -189,13 +200,13 @@ export function MapScreen() {
 
   // pinnedSpotId は「経路」遷移時点の検索キーワードに対する例外でしかないため、遷移後にユーザーが
   // 検索キーワードを変更したらピン留めを解除し、通常の「検索結果から外れたら選択解除」に戻す。
-  const previousSearchKeywordRef = useRef(searchKeyword);
+  const previousSpotSearchKeywordRef = useRef(spotSearchKeyword);
   useEffect(() => {
-    if (searchKeyword !== previousSearchKeywordRef.current) {
-      previousSearchKeywordRef.current = searchKeyword;
+    if (spotSearchKeyword !== previousSpotSearchKeywordRef.current) {
+      previousSpotSearchKeywordRef.current = spotSearchKeyword;
       setPinnedSpotId(undefined);
     }
-  }, [searchKeyword]);
+  }, [spotSearchKeyword]);
 
   // spotId と対称のパターンで shelterId を適用する（#678）。pinnedShelterId に記録し、圏外でも自動解除されないようにする。
   const shelterRequest = shelterId ? `${shelterId}:${requestedAt ?? ''}` : undefined;
@@ -218,6 +229,17 @@ export function MapScreen() {
     }
   }, [mapMode, shelterRequest, appliedShelterRequest, setMapMode]);
 
+  // pinnedShelterId は住所タップ遷移時点の条件（圏外・検索キーワード）に対する例外でしかないため、
+  // 遷移後にユーザーが避難所の検索キーワードを変えたらピン留めを解除し、通常の
+  // 「結果から外れたら選択解除」に戻す（#862、pinnedSpotId と対称）。
+  const previousShelterSearchKeywordRef = useRef(shelterSearchKeyword);
+  useEffect(() => {
+    if (shelterSearchKeyword !== previousShelterSearchKeywordRef.current) {
+      previousShelterSearchKeywordRef.current = shelterSearchKeyword;
+      setPinnedShelterId(undefined);
+    }
+  }, [shelterSearchKeyword]);
+
   // モード切替時は前モードの選択を解除する（保持すると戻ったとき未操作のカードが再表示されるため）。
   if (mapMode !== 'tourism' && selectedSpot !== null) {
     setSelectedSpot(null);
@@ -233,9 +255,9 @@ export function MapScreen() {
     setIsRadiusModalOpen(false);
   }
 
-  // 現在地更新などで選択中の避難所が 1km 圏外（表示対象外）になったら選択を解除する。
-  // 地図にピンが無い避難所をカード・経路が指し続ける不整合を防ぐ（#594）。
-  // ただし住所タップ経由で選択された避難所（pinnedShelterId）は圏外でも維持する。
+  // 現在地更新・検索キーワードの入力などで選択中の避難所が表示対象外（圏外または検索結果外）に
+  // なったら選択を解除する。地図にピンが無い避難所をカード・経路が指し続ける不整合を防ぐ
+  // （#594、#862）。ただし住所タップ経由で選択された避難所（pinnedShelterId）は維持する。
   if (
     mapMode === 'evacuation' &&
     selectedShelter !== null &&

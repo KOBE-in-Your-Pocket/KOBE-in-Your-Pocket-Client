@@ -38,6 +38,14 @@ const mockShelters = [
     capacity: 1000,
     coordinates: { latitude: 34.67, longitude: 135.16 },
   },
+  // 検索キーワード「避難所」に一致しない別名の避難所（#862 の複数ピン検証用）。
+  {
+    id: 'shelter-3',
+    name: 'テスト公民館',
+    address: '住所C',
+    type: 'designated',
+    coordinates: { latitude: 34.695, longitude: 135.2 },
+  },
 ];
 
 // jest.mock ファクトリから差し替えるため、mock プレフィックス付きで宣言する。
@@ -122,10 +130,19 @@ jest.mock('@/features/evacuation', () => ({
   // 距離フィルタ本体は use-case 側で検証。ここでは coords/radiusKm を受け取りつつ返す避難所を差し替えられるようにする。
   filterSheltersWithinRadius: (shelters: MockShelter[], coords: unknown, radiusKm: unknown) =>
     mockFilterShelters(shelters, coords, radiusKm),
+  // キーワード絞り込み本体は use-case 側で検証済みのため、実物をそのまま使う（#862）。
+  // evacuation の barrel 全体を requireActual すると DB 初期化まで読み込まれるため、個別パスから取り出す。
+  filterSheltersByKeyword: jest.requireActual<
+    typeof import('@/features/evacuation/application/use-cases/filter-shelters-by-keyword')
+  >('@/features/evacuation/application/use-cases/filter-shelters-by-keyword')
+    .filterSheltersByKeyword,
   // 実物の zustand ストアをそのまま使う（useMapModeStore と同じ方針）。
   useShelterRadiusStore: jest.requireActual<
     typeof import('@/features/evacuation/store/use-shelter-radius-store')
   >('@/features/evacuation/store/use-shelter-radius-store').useShelterRadiusStore,
+  useShelterSearchStore: jest.requireActual<
+    typeof import('@/features/evacuation/store/use-shelter-search-store')
+  >('@/features/evacuation/store/use-shelter-search-store').useShelterSearchStore,
   EvacuationShelterCard: ({
     shelter,
     onDetail,
@@ -690,6 +707,160 @@ describe('MapScreen のマーカー出し分け', () => {
 
     expect(screen.getByTestId('shelter-card').props.children).toBe('shelter-1');
     expect(screen.getByTestId('marker-shelter-1')).toBeTruthy();
+  });
+
+  describe('避難所の名前検索（#862）', () => {
+    it('検索キーワードに一致する避難所のピンだけを表示する', () => {
+      useMapModeStore.setState({ mapMode: 'evacuation' });
+      render(<MapScreen />);
+      expect(screen.getByTestId('marker-shelter-1')).toBeTruthy();
+      expect(screen.getByTestId('marker-shelter-2')).toBeTruthy();
+
+      act(() => {
+        useShelterSearchStore.setState({ keyword: '避難所A' });
+      });
+
+      expect(screen.getByTestId('marker-shelter-1')).toBeTruthy();
+      expect(screen.queryByTestId('marker-shelter-2')).toBeNull();
+    });
+
+    it('キーワードを消すと、半径内の全件のピンに戻る', () => {
+      useMapModeStore.setState({ mapMode: 'evacuation' });
+      useShelterSearchStore.setState({ keyword: '避難所A' });
+      render(<MapScreen />);
+      expect(screen.queryByTestId('marker-shelter-2')).toBeNull();
+
+      act(() => {
+        useShelterSearchStore.setState({ keyword: '' });
+      });
+
+      expect(screen.getByTestId('marker-shelter-1')).toBeTruthy();
+      expect(screen.getByTestId('marker-shelter-2')).toBeTruthy();
+    });
+
+    it('名前が一致しても半径外なら表示しない（半径 × キーワード）', () => {
+      useMapModeStore.setState({ mapMode: 'evacuation' });
+      // 表示半径の絞り込みで shelter-1 だけが残る状況を模擬する。
+      mockFilterShelters.mockImplementation((shelters: MockShelter[]) =>
+        shelters.filter((shelter) => shelter.id === 'shelter-1'),
+      );
+      render(<MapScreen />);
+
+      act(() => {
+        useShelterSearchStore.setState({ keyword: '避難所B' });
+      });
+
+      // 「避難所B」は shelter-2 の名前と一致するが、半径内（shelter-1 のみ）には無いので表示しない。
+      expect(screen.queryByTestId('marker-shelter-1')).toBeNull();
+      expect(screen.queryByTestId('marker-shelter-2')).toBeNull();
+    });
+
+    it('選択中の避難所が検索結果から外れたら、選択を解除してカードを閉じる', () => {
+      useMapModeStore.setState({ mapMode: 'evacuation' });
+      render(<MapScreen />);
+      fireEvent.press(screen.getByTestId('marker-shelter-2'));
+      expect(screen.getByTestId('shelter-card').props.children).toBe('shelter-2');
+
+      act(() => {
+        useShelterSearchStore.setState({ keyword: '避難所A' });
+      });
+
+      expect(screen.queryByTestId('shelter-card')).toBeNull();
+      expect(screen.getByTestId('selected-marker-id').props.children).toBe('');
+    });
+
+    it('キーワードが残っていても、住所タップから遷移した避難所はピン・カードを表示する', () => {
+      useMapModeStore.setState({ mapMode: 'evacuation' });
+      useShelterSearchStore.setState({ keyword: '避難所A' });
+      mockUseLocalSearchParams.mockReturnValue({ shelterId: 'shelter-2', requestedAt: '1' });
+
+      render(<MapScreen />);
+
+      // キーワード「避難所A」には一致しないが、住所タップ遷移で指定された避難所なのでピン・カードとも維持する。
+      expect(screen.getByTestId('marker-shelter-2')).toBeTruthy();
+      expect(screen.getByTestId('shelter-card').props.children).toBe('shelter-2');
+
+      // ピン留め中の避難所自身を再タップしても解除されない。
+      fireEvent.press(screen.getByTestId('marker-shelter-2'));
+      expect(screen.getByTestId('shelter-card').props.children).toBe('shelter-2');
+
+      // 別の避難所（通常の検索結果内）をタップすると、ピン留めは引き継がれない。
+      fireEvent.press(screen.getByTestId('marker-shelter-1'));
+      expect(screen.getByTestId('shelter-card').props.children).toBe('shelter-1');
+
+      act(() => {
+        useShelterSearchStore.setState({ keyword: '避難所B' });
+      });
+
+      // ピン留めが外れた shelter-1 は検索結果外なので選択解除される。
+      expect(screen.queryByTestId('shelter-card')).toBeNull();
+    });
+
+    it('住所タップ遷移で表示を維持した避難所も、遷移後に検索キーワードを変更すると選択解除される', () => {
+      useMapModeStore.setState({ mapMode: 'evacuation' });
+      useShelterSearchStore.setState({ keyword: '避難所A' });
+      mockUseLocalSearchParams.mockReturnValue({ shelterId: 'shelter-2', requestedAt: '1' });
+
+      render(<MapScreen />);
+      expect(screen.getByTestId('shelter-card').props.children).toBe('shelter-2');
+
+      // 遷移時点のキーワード（'避難所A'）に対するピン留めは、ユーザーが新たにキーワードを
+      // 変更した時点で解除され、通常の「結果から外れたら選択解除」に戻る。
+      act(() => {
+        useShelterSearchStore.setState({ keyword: 'A' });
+      });
+
+      expect(screen.queryByTestId('shelter-card')).toBeNull();
+      expect(screen.queryByTestId('marker-shelter-2')).toBeNull();
+    });
+
+    it('ピン留め中の避難所のカードを×で閉じても、検索キーワードに一致する他の避難所のピンは残る', () => {
+      useMapModeStore.setState({ mapMode: 'evacuation' });
+      useShelterSearchStore.setState({ keyword: '避難所A' });
+      mockUseLocalSearchParams.mockReturnValue({ shelterId: 'shelter-2', requestedAt: '1' });
+
+      render(<MapScreen />);
+      expect(screen.getByTestId('marker-shelter-1')).toBeTruthy();
+      expect(screen.getByTestId('marker-shelter-2')).toBeTruthy();
+      expect(screen.getByTestId('shelter-card').props.children).toBe('shelter-2');
+
+      fireEvent.press(screen.getByTestId('shelter-card-close'));
+
+      expect(screen.queryByTestId('shelter-card')).toBeNull();
+      expect(screen.queryByTestId('marker-shelter-2')).toBeNull();
+      // 避難所A は検索キーワードに一致するので、ピン留め解除後も表示され続けるはず。
+      expect(screen.getByTestId('marker-shelter-1')).toBeTruthy();
+    });
+
+    it('検索結果に複数ピンがあるとき、結果に含まれない別の避難所へ住所タップ遷移しても既存のピンは消えない', () => {
+      useMapModeStore.setState({ mapMode: 'evacuation' });
+      // '避難所' は shelter-1・shelter-2 に一致するが、shelter-3（テスト公民館）には一致しない。
+      useShelterSearchStore.setState({ keyword: '避難所' });
+      mockUseLocalSearchParams.mockReturnValue({ shelterId: 'shelter-3', requestedAt: '1' });
+
+      render(<MapScreen />);
+
+      // shelter-3 は検索結果に含まれないが、住所タップ遷移で指定されたのでピン留めされ追加表示される。
+      expect(screen.getByTestId('marker-shelter-3')).toBeTruthy();
+      expect(screen.getByTestId('shelter-card').props.children).toBe('shelter-3');
+      // 検索結果内の既存のピン（shelter-1・shelter-2）も消えずに残っているはず。
+      expect(screen.getByTestId('marker-shelter-1')).toBeTruthy();
+      expect(screen.getByTestId('marker-shelter-2')).toBeTruthy();
+    });
+
+    it('避難所の検索キーワードを変えても観光のピンは変わらない（store が独立している）', () => {
+      useMapModeStore.setState({ mapMode: 'tourism' });
+      render(<MapScreen />);
+      expect(screen.getByTestId('marker-spot-1')).toBeTruthy();
+      expect(screen.getByTestId('marker-spot-2')).toBeTruthy();
+
+      act(() => {
+        useShelterSearchStore.setState({ keyword: '避難所A' });
+      });
+
+      expect(screen.getByTestId('marker-spot-1')).toBeTruthy();
+      expect(screen.getByTestId('marker-spot-2')).toBeTruthy();
+    });
   });
 
   describe('現在地未取得時のフォールバック（#604）', () => {
