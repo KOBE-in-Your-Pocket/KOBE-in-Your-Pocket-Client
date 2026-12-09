@@ -4,6 +4,8 @@ import { useGenreFilterStore } from '../store/use-genre-filter-store';
 
 import { useSpots } from './use-spots';
 
+import { normalizeForSearch } from '@/shared/lib/search';
+
 import type { Spot } from '../domain/spot';
 import type { SelectedGenre } from '../store/use-genre-filter-store';
 
@@ -14,11 +16,6 @@ import type { SelectedGenre } from '../store/use-genre-filter-store';
 export function filterSpotsByGenre(spots: Spot[], genre: SelectedGenre): Spot[] {
   if (genre === 'all') return spots;
   return spots.filter((spot) => spot.genre === genre);
-}
-
-// NFKC で全角英数・半角カタカナ等を正準形に統一してから小文字化し、表記の違いを吸収する。
-function normalizeForSearch(value: string): string {
-  return value.normalize('NFKC').toLowerCase().trim();
 }
 
 /**
