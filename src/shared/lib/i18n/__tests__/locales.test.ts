@@ -22,6 +22,10 @@ describe('locale files', () => {
     },
   );
 
+  it.each(SUPPORTED_LANGUAGES)('%s に避難所の検索結果0件案内の翻訳がある（#863）', (language) => {
+    expect(LOCALES[language].map.search.shelterNoResults).toBeTruthy();
+  });
+
   it.each(SUPPORTED_LANGUAGES)('%s に観光ランキング画面のタイトルの翻訳がある', (language) => {
     expect(LOCALES[language].tourism.ranking.title).toBeTruthy();
   });

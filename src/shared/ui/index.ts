@@ -22,6 +22,8 @@ export { Map, KOBE_INITIAL_REGION, type MapProps, type MapCoordinate, type MapMa
 export {
   MapSearchBar,
   type MapSearchBarProps,
+  MapSearchEmptyNotice,
+  type MapSearchEmptyNoticeProps,
   MAP_FLOATING_BUTTON_SIZE,
   MAP_SEARCH_BAR_HEIGHT,
 } from './map-search';

@@ -1,16 +1,12 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { filterSpotsByKeyword } from '../../application/use-filtered-spots';
 import { useSpots } from '../../application/use-spots';
 import { useSpotSearchStore } from '../../store/use-spot-search-store';
 
-import { styles } from '../styles/spot-search-empty-notice.styles';
-
-import { Spacing } from '@/shared/config';
-import { useTheme } from '@/shared/lib/theme';
-import { MAP_SEARCH_BAR_HEIGHT, ThemedText } from '@/shared/ui';
+import { shouldShowNoResultsNotice } from '@/shared/lib/search';
+import { MapSearchEmptyNotice } from '@/shared/ui';
 
 export type SpotSearchEmptyNoticeProps = {
   /** 検索バー直下から、さらに下げる量（検索バーとの間に別の要素を挟むとき用）。 */
@@ -22,34 +18,16 @@ export type SpotSearchEmptyNoticeProps = {
  */
 export function SpotSearchEmptyNotice({ topOffset = 0 }: SpotSearchEmptyNoticeProps) {
   const { t } = useTranslation();
-  const theme = useTheme();
-  const insets = useSafeAreaInsets();
   const keyword = useSpotSearchStore((state) => state.keyword);
   const { data: spots, isPending, isError } = useSpots();
 
-  const hasNoResults = useMemo(
-    () =>
-      keyword.trim() !== '' &&
-      !isPending &&
-      !isError &&
-      filterSpotsByKeyword(spots ?? [], keyword).length === 0,
-    [spots, keyword, isPending, isError],
+  // キーワードが空のときは filterSpotsByKeyword を呼ばずに済ませる（どうせ0件案内は出さないため）。
+  const resultCount = useMemo(
+    () => (keyword.trim() === '' ? 0 : filterSpotsByKeyword(spots ?? [], keyword).length),
+    [spots, keyword],
   );
 
-  if (!hasNoResults) return null;
+  if (!shouldShowNoResultsNotice(keyword, resultCount, isPending, isError)) return null;
 
-  return (
-    <ThemedText
-      themeColor="textSecondary"
-      style={[
-        styles.container,
-        {
-          top: insets.top + Spacing.three + MAP_SEARCH_BAR_HEIGHT + Spacing.two + topOffset,
-          backgroundColor: theme.backgroundElement,
-        },
-      ]}
-    >
-      {t('map.search.noResults')}
-    </ThemedText>
-  );
+  return <MapSearchEmptyNotice message={t('map.search.noResults')} topOffset={topOffset} />;
 }

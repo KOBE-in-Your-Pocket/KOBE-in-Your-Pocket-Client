@@ -339,7 +339,8 @@
       "placeholder": "観光スポットを検索",
       "shelterPlaceholder": "避難所を検索",
       "clear": "検索をクリア",
-      "noResults": "見つかりませんでした"
+      "noResults": "見つかりませんでした",
+      "shelterNoResults": "避難所が見つかりませんでした"
     },
     "settings": {
       "open": "設定を開く"

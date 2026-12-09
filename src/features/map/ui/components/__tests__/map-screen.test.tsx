@@ -50,6 +50,7 @@ const mockShelters = [
 
 // jest.mock ファクトリから差し替えるため、mock プレフィックス付きで宣言する。
 const mockUseCurrentLocation = jest.fn();
+const mockUseEvacuationShelters = jest.fn();
 const mockFilterShelters = jest.fn();
 const mockUseLocalSearchParams = jest.fn();
 const mockRecordSpotView = jest.fn();
@@ -126,7 +127,7 @@ jest.mock('@/features/weather', () => ({
 }));
 
 jest.mock('@/features/evacuation', () => ({
-  useEvacuationShelters: () => ({ data: mockShelters }),
+  useEvacuationShelters: () => mockUseEvacuationShelters(),
   // 距離フィルタ本体は use-case 側で検証。ここでは coords/radiusKm を受け取りつつ返す避難所を差し替えられるようにする。
   filterSheltersWithinRadius: (shelters: MockShelter[], coords: unknown, radiusKm: unknown) =>
     mockFilterShelters(shelters, coords, radiusKm),
@@ -170,6 +171,21 @@ jest.mock('@/features/evacuation', () => ({
     ) : null,
   // 避難所モードでのみ表示されることを検証できるよう、testID 付きスタブに差し替える（#861）。
   ShelterSearchBar: () => <MockText testID="shelter-search-bar">shelter-search</MockText>,
+  // 表示条件自体は ShelterSearchEmptyNotice 自身のテストで検証済み。ここでは渡された
+  // resultCount・isPending・isError が正しいかだけ見る（#863）。
+  ShelterSearchEmptyNotice: ({
+    resultCount,
+    isPending,
+    isError,
+  }: {
+    resultCount: number;
+    isPending: boolean;
+    isError: boolean;
+  }) => (
+    <MockText testID="shelter-search-empty-notice">
+      {`${resultCount}:${isPending}:${isError}`}
+    </MockText>
+  ),
 }));
 
 jest.mock('@/shared/lib/geo', () => ({
@@ -253,6 +269,12 @@ describe('MapScreen のマーカー出し分け', () => {
       permissionDenied: false,
     });
     mockFilterShelters.mockImplementation((shelters: MockShelter[]) => shelters);
+    // 既定: 読み込み完了・エラーなし（#863）。個別テストで上書きする。
+    mockUseEvacuationShelters.mockReturnValue({
+      data: mockShelters,
+      isPending: false,
+      isError: false,
+    });
     mockUseLocalSearchParams.mockReturnValue({});
   });
 
@@ -860,6 +882,42 @@ describe('MapScreen のマーカー出し分け', () => {
 
       expect(screen.getByTestId('marker-spot-1')).toBeTruthy();
       expect(screen.getByTestId('marker-spot-2')).toBeTruthy();
+    });
+  });
+
+  describe('避難所の検索結果0件案内への配線（#863）', () => {
+    it('半径×キーワードの絞り込み後の件数を resultCount として渡す', () => {
+      useMapModeStore.setState({ mapMode: 'evacuation' });
+      // 表示半径の絞り込みで shelter-1 だけが残る状況を模擬する。
+      mockFilterShelters.mockImplementation((shelters: MockShelter[]) =>
+        shelters.filter((shelter) => shelter.id === 'shelter-1'),
+      );
+      render(<MapScreen />);
+      expect(screen.getByTestId('shelter-search-empty-notice').props.children).toBe(
+        '1:false:false',
+      );
+
+      act(() => {
+        useShelterSearchStore.setState({ keyword: '避難所B' });
+      });
+
+      // 半径内（shelter-1 のみ）には「避難所B」に一致するものが無いので 0 件になる。
+      expect(screen.getByTestId('shelter-search-empty-notice').props.children).toBe(
+        '0:false:false',
+      );
+    });
+
+    it('useEvacuationShelters の isPending・isError をそのまま渡す', () => {
+      useMapModeStore.setState({ mapMode: 'evacuation' });
+      mockUseEvacuationShelters.mockReturnValue({
+        data: undefined,
+        isPending: true,
+        isError: false,
+      });
+
+      render(<MapScreen />);
+
+      expect(screen.getByTestId('shelter-search-empty-notice').props.children).toBe('0:true:false');
     });
   });
 

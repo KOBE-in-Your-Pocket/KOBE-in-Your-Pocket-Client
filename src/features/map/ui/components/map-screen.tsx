@@ -8,6 +8,7 @@ import {
   filterSheltersWithinRadius,
   ShelterRadiusModal,
   ShelterSearchBar,
+  ShelterSearchEmptyNotice,
   useEvacuationShelters,
   useShelterRadiusStore,
   useShelterSearchStore,
@@ -52,7 +53,11 @@ export function MapScreen() {
   const spotSearchKeyword = useSpotSearchStore((state) => state.keyword);
   const shelterSearchKeyword = useShelterSearchStore((state) => state.keyword);
   const { data: spots } = useSpots();
-  const { data: shelters } = useEvacuationShelters();
+  const {
+    data: shelters,
+    isPending: isSheltersPending,
+    isError: isSheltersError,
+  } = useEvacuationShelters();
   const { spotId, shelterId, requestedAt } = useLocalSearchParams<{
     spotId?: string;
     shelterId?: string;
@@ -365,13 +370,20 @@ export function MapScreen() {
       />
 
       {/* 検索バーは観光・避難所でそれぞれの検索バーを出し分ける（#786、#861）。
-          天気マーク（#783）はどちらのモードでも検索バー直下に置く。0 件の案内（観光のみ、#788）は
+          天気マーク（#783）はどちらのモードでも検索バー直下に置く。0 件の案内（#788、#863）は
           さらにその下へずらして重ならないようにする。 */}
       {mapMode === 'tourism' ? <SpotSearchBar /> : <ShelterSearchBar />}
       <WeatherMark topOffset={MAP_SEARCH_BAR_HEIGHT + Spacing.two} />
       {mapMode === 'tourism' ? (
         <SpotSearchEmptyNotice topOffset={WEATHER_MARK_HEIGHT + Spacing.two} />
-      ) : null}
+      ) : (
+        <ShelterSearchEmptyNotice
+          resultCount={visibleShelters.length}
+          isPending={isSheltersPending}
+          isError={isSheltersError}
+          topOffset={WEATHER_MARK_HEIGHT + Spacing.two}
+        />
+      )}
 
       <MapModeToggle />
 

@@ -35,6 +35,10 @@ export { EvacuationShelterDetailScreen } from './ui/components/evacuation-shelte
 export { ShelterRadiusModal } from './ui/components/shelter-radius-modal';
 export { ShelterSearchBar } from './ui/components/shelter-search-bar';
 export {
+  ShelterSearchEmptyNotice,
+  type ShelterSearchEmptyNoticeProps,
+} from './ui/components/shelter-search-empty-notice';
+export {
   SHELTER_RADIUS_OPTIONS_KM,
   useShelterRadiusStore,
   type ShelterRadiusKm,
