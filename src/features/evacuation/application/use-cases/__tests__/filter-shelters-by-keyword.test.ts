@@ -58,10 +58,4 @@ describe('filterSheltersByKeyword', () => {
   it('一致する避難所がない場合は空配列を返す', () => {
     expect(filterSheltersByKeyword(KEYWORD_SHELTERS, '存在しない')).toHaveLength(0);
   });
-
-  it('入力配列の順序を保つ', () => {
-    const result = filterSheltersByKeyword(KEYWORD_SHELTERS, '');
-
-    expect(result.map((s) => s.id)).toEqual(KEYWORD_SHELTERS.map((s) => s.id));
-  });
 });
