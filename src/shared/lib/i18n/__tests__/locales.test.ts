@@ -26,6 +26,13 @@ describe('locale files', () => {
     expect(LOCALES[language].map.search.shelterNoResults).toBeTruthy();
   });
 
+  it.each(SUPPORTED_LANGUAGES)(
+    '%s に半径内に避難所が無いときの案内の翻訳がある（#702）',
+    (language) => {
+      expect(LOCALES[language].map.search.shelterNoneWithinRadius).toContain('{{radiusKm}}');
+    },
+  );
+
   it.each(SUPPORTED_LANGUAGES)('%s に観光ランキング画面のタイトルの翻訳がある', (language) => {
     expect(LOCALES[language].tourism.ranking.title).toBeTruthy();
   });

@@ -340,7 +340,8 @@
       "shelterPlaceholder": "Search shelters",
       "clear": "Clear search",
       "noResults": "No spots found",
-      "shelterNoResults": "No shelters found"
+      "shelterNoResults": "No shelters found",
+      "shelterNoneWithinRadius": "No shelters within {{radiusKm}} km"
     },
     "settings": {
       "open": "Open settings"

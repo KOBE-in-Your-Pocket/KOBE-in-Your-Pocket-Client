@@ -340,7 +340,8 @@
       "shelterPlaceholder": "避難所を検索",
       "clear": "検索をクリア",
       "noResults": "見つかりませんでした",
-      "shelterNoResults": "避難所が見つかりませんでした"
+      "shelterNoResults": "避難所が見つかりませんでした",
+      "shelterNoneWithinRadius": "{{radiusKm}}km圏内に避難所がありません"
     },
     "settings": {
       "open": "設定を開く"
