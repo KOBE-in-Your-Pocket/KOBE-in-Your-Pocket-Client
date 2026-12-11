@@ -5,6 +5,7 @@ export {
   SHELTER_MAP_RADIUS_KM,
 } from './application/use-cases/filter-shelters-within-radius';
 export { reseedEvacuationSheltersIfNeeded } from './application/use-cases/reseed-evacuation-shelters-if-needed';
+export { shouldShowRadiusEmptyNotice } from './application/use-cases/should-show-radius-empty-notice';
 export {
   sortSheltersByDistance,
   type ShelterWithDistance,
@@ -32,6 +33,10 @@ export { EvacuationList } from './ui/components/evacuation-list';
 export { EvacuationScreen } from './ui/components/evacuation-screen';
 export { EvacuationShelterCard } from './ui/components/evacuation-shelter-card';
 export { EvacuationShelterDetailScreen } from './ui/components/evacuation-shelter-detail-screen';
+export {
+  ShelterRadiusEmptyNotice,
+  type ShelterRadiusEmptyNoticeProps,
+} from './ui/components/shelter-radius-empty-notice';
 export { ShelterRadiusModal } from './ui/components/shelter-radius-modal';
 export { ShelterSearchBar } from './ui/components/shelter-search-bar';
 export {

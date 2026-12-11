@@ -137,6 +137,11 @@ jest.mock('@/features/evacuation', () => ({
     typeof import('@/features/evacuation/application/use-cases/filter-shelters-by-keyword')
   >('@/features/evacuation/application/use-cases/filter-shelters-by-keyword')
     .filterSheltersByKeyword,
+  // 判定本体は use-case 側で検証済みのため、実物をそのまま使う（#702）。
+  shouldShowRadiusEmptyNotice: jest.requireActual<
+    typeof import('@/features/evacuation/application/use-cases/should-show-radius-empty-notice')
+  >('@/features/evacuation/application/use-cases/should-show-radius-empty-notice')
+    .shouldShowRadiusEmptyNotice,
   // 実物の zustand ストアをそのまま使う（useMapModeStore と同じ方針）。
   useShelterRadiusStore: jest.requireActual<
     typeof import('@/features/evacuation/store/use-shelter-radius-store')
@@ -185,6 +190,11 @@ jest.mock('@/features/evacuation', () => ({
     <MockText testID="shelter-search-empty-notice">
       {`${resultCount}:${isPending}:${isError}`}
     </MockText>
+  ),
+  // 表示文言自体は ShelterRadiusEmptyNotice 自身のテストで検証済み。ここでは渡された
+  // radiusKm が正しいか・キーワード0件案内（#863）と排他になっているかだけ見る（#702）。
+  ShelterRadiusEmptyNotice: ({ radiusKm }: { radiusKm: number }) => (
+    <MockText testID="shelter-radius-empty-notice">{radiusKm}</MockText>
   ),
 }));
 
@@ -918,6 +928,159 @@ describe('MapScreen のマーカー出し分け', () => {
       render(<MapScreen />);
 
       expect(screen.getByTestId('shelter-search-empty-notice').props.children).toBe('0:true:false');
+    });
+  });
+
+  describe('半径内に避難所が無いときの案内（#702）', () => {
+    it('現在地あり・半径内0件のときは半径の案内を出し、キーワード0件案内は出さない', () => {
+      useMapModeStore.setState({ mapMode: 'evacuation' });
+      mockUseCurrentLocation.mockReturnValue({
+        coords: { latitude: 34.69, longitude: 135.19 },
+        servicesDisabled: false,
+        permissionDenied: false,
+      });
+      mockFilterShelters.mockImplementation(() => []);
+
+      render(<MapScreen />);
+
+      expect(screen.getByTestId('shelter-radius-empty-notice').props.children).toBe(1);
+      expect(screen.queryByTestId('shelter-search-empty-notice')).toBeNull();
+    });
+
+    it('半径を変えると案内の半径も合わせて変わる', () => {
+      useMapModeStore.setState({ mapMode: 'evacuation' });
+      useShelterRadiusStore.setState({ selectedRadiusKm: 3 });
+      mockUseCurrentLocation.mockReturnValue({
+        coords: { latitude: 34.69, longitude: 135.19 },
+        servicesDisabled: false,
+        permissionDenied: false,
+      });
+      mockFilterShelters.mockImplementation(() => []);
+
+      render(<MapScreen />);
+
+      expect(screen.getByTestId('shelter-radius-empty-notice').props.children).toBe(3);
+    });
+
+    it('半径内に1件以上あるときは案内を出さない', () => {
+      useMapModeStore.setState({ mapMode: 'evacuation' });
+      mockUseCurrentLocation.mockReturnValue({
+        coords: { latitude: 34.69, longitude: 135.19 },
+        servicesDisabled: false,
+        permissionDenied: false,
+      });
+      // 既定（beforeEach）で半径内フィルタは全件返す。
+
+      render(<MapScreen />);
+
+      expect(screen.queryByTestId('shelter-radius-empty-notice')).toBeNull();
+      expect(screen.getByTestId('shelter-search-empty-notice')).toBeTruthy();
+    });
+
+    it('現在地が無いときは半径内0件でも案内を出さない（#604 で全件表示になるため）', () => {
+      useMapModeStore.setState({ mapMode: 'evacuation' });
+      // 既定（beforeEach）で現在地なし。coords が無いときは filterSheltersWithinRadius が全件を返す
+      // 実装だが、ここでは「0件を返す」実装のスタブに差し替えても案内が出ないことを確認する。
+      mockFilterShelters.mockImplementation(() => []);
+
+      render(<MapScreen />);
+
+      expect(screen.queryByTestId('shelter-radius-empty-notice')).toBeNull();
+    });
+
+    it('「無制限」（null）選択時は半径内0件でも案内を出さない', () => {
+      useMapModeStore.setState({ mapMode: 'evacuation' });
+      useShelterRadiusStore.setState({ selectedRadiusKm: null });
+      mockUseCurrentLocation.mockReturnValue({
+        coords: { latitude: 34.69, longitude: 135.19 },
+        servicesDisabled: false,
+        permissionDenied: false,
+      });
+
+      render(<MapScreen />);
+
+      expect(screen.queryByTestId('shelter-radius-empty-notice')).toBeNull();
+    });
+
+    it('読み込み中・取得エラーのときは半径内0件でも案内を出さない', () => {
+      useMapModeStore.setState({ mapMode: 'evacuation' });
+      mockUseCurrentLocation.mockReturnValue({
+        coords: { latitude: 34.69, longitude: 135.19 },
+        servicesDisabled: false,
+        permissionDenied: false,
+      });
+      mockFilterShelters.mockImplementation(() => []);
+      mockUseEvacuationShelters.mockReturnValue({
+        data: undefined,
+        isPending: true,
+        isError: false,
+      });
+
+      render(<MapScreen />);
+
+      expect(screen.queryByTestId('shelter-radius-empty-notice')).toBeNull();
+    });
+
+    it('半径内0件のとき、検索キーワードがあっても半径の案内を優先する', () => {
+      useMapModeStore.setState({ mapMode: 'evacuation' });
+      useShelterSearchStore.setState({ keyword: '避難所A' });
+      mockUseCurrentLocation.mockReturnValue({
+        coords: { latitude: 34.69, longitude: 135.19 },
+        servicesDisabled: false,
+        permissionDenied: false,
+      });
+      mockFilterShelters.mockImplementation(() => []);
+
+      render(<MapScreen />);
+
+      expect(screen.getByTestId('shelter-radius-empty-notice')).toBeTruthy();
+      expect(screen.queryByTestId('shelter-search-empty-notice')).toBeNull();
+    });
+
+    it('観光モードでは出さない', () => {
+      mockUseCurrentLocation.mockReturnValue({
+        coords: { latitude: 34.69, longitude: 135.19 },
+        servicesDisabled: false,
+        permissionDenied: false,
+      });
+      mockFilterShelters.mockImplementation(() => []);
+
+      render(<MapScreen />);
+
+      expect(screen.queryByTestId('shelter-radius-empty-notice')).toBeNull();
+    });
+
+    it('避難所データ自体が0件（未シード等）のときは、半径内0件でも案内を出さない', () => {
+      useMapModeStore.setState({ mapMode: 'evacuation' });
+      mockUseCurrentLocation.mockReturnValue({
+        coords: { latitude: 34.69, longitude: 135.19 },
+        servicesDisabled: false,
+        permissionDenied: false,
+      });
+      // データ自体が0件（起動直後のシード未完了など）なら「圏内に無い」とは言えない。
+      mockUseEvacuationShelters.mockReturnValue({ data: [], isPending: false, isError: false });
+
+      render(<MapScreen />);
+
+      expect(screen.queryByTestId('shelter-radius-empty-notice')).toBeNull();
+    });
+
+    it('住所タップ遷移で圏外の避難所がピン留め表示中のときは案内を出さない（避難所が出ているのに「無い」と言う矛盾を避ける）', () => {
+      useMapModeStore.setState({ mapMode: 'evacuation' });
+      mockUseCurrentLocation.mockReturnValue({
+        coords: { latitude: 34.69, longitude: 135.19 },
+        servicesDisabled: false,
+        permissionDenied: false,
+      });
+      // 半径内は0件だが、住所タップ遷移（#678）で圏外の shelter-1 がピン留め選択・表示される。
+      mockFilterShelters.mockImplementation(() => []);
+      mockUseLocalSearchParams.mockReturnValue({ shelterId: 'shelter-1', requestedAt: '1' });
+
+      render(<MapScreen />);
+
+      expect(screen.getByTestId('marker-shelter-1')).toBeTruthy();
+      expect(screen.getByTestId('shelter-card').props.children).toBe('shelter-1');
+      expect(screen.queryByTestId('shelter-radius-empty-notice')).toBeNull();
     });
   });
 

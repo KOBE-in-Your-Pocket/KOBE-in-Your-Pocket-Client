@@ -6,9 +6,11 @@ import {
   EvacuationShelterCard,
   filterSheltersByKeyword,
   filterSheltersWithinRadius,
+  ShelterRadiusEmptyNotice,
   ShelterRadiusModal,
   ShelterSearchBar,
   ShelterSearchEmptyNotice,
+  shouldShowRadiusEmptyNotice,
   useEvacuationShelters,
   useShelterRadiusStore,
   useShelterSearchStore,
@@ -136,6 +138,23 @@ export function MapScreen() {
     () => filterSheltersByKeyword(sheltersWithinRadius, shelterSearchKeyword),
     [sheltersWithinRadius, shelterSearchKeyword],
   );
+
+  // 現在地から選択中の半径内に避難所が1件も無いときの半径（km）。案内を出さないときは null（#702）。
+  // 判定自体（現在地なし・データ自体が空・住所タップ等での圏外ピン留め表示中は対象外）は
+  // shouldShowRadiusEmptyNotice に切り出し、ここでは「無制限」選択時のみ追加で除外する。
+  // 半径内に1件も無ければキーワード検索しても無駄なので、下の JSX でキーワード0件案内（#863）より優先する。
+  const emptyRadiusKm =
+    selectedRadiusKm !== null &&
+    shouldShowRadiusEmptyNotice({
+      coords,
+      totalShelterCount: shelters?.length ?? 0,
+      withinRadiusCount: sheltersWithinRadius.length,
+      isPending: isSheltersPending,
+      isError: isSheltersError,
+      hasSelectedShelter: selectedShelter !== null,
+    })
+      ? selectedRadiusKm
+      : null;
 
   // 検索バーのキーワードで絞り込んだ観光スポット一覧（#787）。マーカーと選択解除判定で共有する。
   // キーワードが空のときは filterSpotsByKeyword が全件を返す。
@@ -370,12 +389,18 @@ export function MapScreen() {
       />
 
       {/* 検索バーは観光・避難所でそれぞれの検索バーを出し分ける（#786、#861）。
-          天気マーク（#783）はどちらのモードでも検索バー直下に置く。0 件の案内（#788、#863）は
-          さらにその下へずらして重ならないようにする。 */}
+          天気マーク（#783）はどちらのモードでも検索バー直下に置く。0 件の案内（#788、#863、#702）は
+          さらにその下へずらして重ならないようにする。避難所は半径内に1件も無いとき（#702）を
+          キーワード0件案内（#863）より優先し、どちらかしか出さない（emptyRadiusKm 参照）。 */}
       {mapMode === 'tourism' ? <SpotSearchBar /> : <ShelterSearchBar />}
       <WeatherMark topOffset={MAP_SEARCH_BAR_HEIGHT + Spacing.two} />
       {mapMode === 'tourism' ? (
         <SpotSearchEmptyNotice topOffset={WEATHER_MARK_HEIGHT + Spacing.two} />
+      ) : emptyRadiusKm !== null ? (
+        <ShelterRadiusEmptyNotice
+          radiusKm={emptyRadiusKm}
+          topOffset={WEATHER_MARK_HEIGHT + Spacing.two}
+        />
       ) : (
         <ShelterSearchEmptyNotice
           resultCount={visibleShelters.length}

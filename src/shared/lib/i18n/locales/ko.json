@@ -340,7 +340,8 @@
       "shelterPlaceholder": "대피소 검색",
       "clear": "검색 지우기",
       "noResults": "검색 결과가 없습니다",
-      "shelterNoResults": "대피소를 찾을 수 없습니다"
+      "shelterNoResults": "대피소를 찾을 수 없습니다",
+      "shelterNoneWithinRadius": "{{radiusKm}}km 이내에 대피소가 없습니다"
     },
     "settings": {
       "open": "설정 열기"
