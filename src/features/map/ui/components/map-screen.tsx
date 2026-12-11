@@ -375,6 +375,12 @@ export function MapScreen() {
     confirmOpenDirections(t, selectedSpot.coordinates, { origin: coords });
   }, [selectedSpot, coords, t]);
 
+  // 半径内に避難所が無いときの案内から、近い順に並んだ避難所一覧（隠しタブ）へ移動する（#703）。
+  // ホームのショートカットと同じ遷移方法（navigate）で、タブの戻り履歴を汚さない。
+  const handleOpenNearestShelterList = useCallback(() => {
+    router.navigate('/(tabs)/evacuation');
+  }, []);
+
   return (
     <ThemedView style={styles.container}>
       <Map
@@ -400,6 +406,7 @@ export function MapScreen() {
         <ShelterRadiusEmptyNotice
           radiusKm={emptyRadiusKm}
           topOffset={WEATHER_MARK_HEIGHT + Spacing.two}
+          onPressShowList={handleOpenNearestShelterList}
         />
       ) : (
         <ShelterSearchEmptyNotice

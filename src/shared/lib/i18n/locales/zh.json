@@ -341,7 +341,8 @@
       "clear": "清除搜索",
       "noResults": "未找到相关景点",
       "shelterNoResults": "未找到相关避难所",
-      "shelterNoneWithinRadius": "{{radiusKm}}公里范围内没有避难所"
+      "shelterNoneWithinRadius": "{{radiusKm}}公里范围内没有避难所",
+      "showNearestShelters": "按距离查看避难所"
     },
     "settings": {
       "open": "打开设置"

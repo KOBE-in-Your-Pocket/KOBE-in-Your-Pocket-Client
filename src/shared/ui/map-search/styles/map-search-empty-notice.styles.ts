@@ -13,4 +13,9 @@ export const styles = StyleSheet.create({
     paddingVertical: Spacing.two,
     paddingHorizontal: Spacing.three,
   },
+  // #703: 案内の下に出す操作ボタン。文言とのすき間だけ空け、タップ領域はテキストの幅に合わせる。
+  action: {
+    marginTop: Spacing.one,
+    alignSelf: 'flex-start',
+  },
 });

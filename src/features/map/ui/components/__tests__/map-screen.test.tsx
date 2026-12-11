@@ -191,10 +191,22 @@ jest.mock('@/features/evacuation', () => ({
       {`${resultCount}:${isPending}:${isError}`}
     </MockText>
   ),
-  // 表示文言自体は ShelterRadiusEmptyNotice 自身のテストで検証済み。ここでは渡された
-  // radiusKm が正しいか・キーワード0件案内（#863）と排他になっているかだけ見る（#702）。
-  ShelterRadiusEmptyNotice: ({ radiusKm }: { radiusKm: number }) => (
-    <MockText testID="shelter-radius-empty-notice">{radiusKm}</MockText>
+  // 表示文言・ボタン自体は ShelterRadiusEmptyNotice 自身のテストで検証済み。ここでは渡された
+  // radiusKm が正しいか・キーワード0件案内（#863）と排他になっているか（#702）・
+  // onPressShowList の配線（#703）だけ見る。
+  ShelterRadiusEmptyNotice: ({
+    radiusKm,
+    onPressShowList,
+  }: {
+    radiusKm: number;
+    onPressShowList: () => void;
+  }) => (
+    <MockView>
+      <MockText testID="shelter-radius-empty-notice">{radiusKm}</MockText>
+      <MockText testID="shelter-radius-empty-notice-action" onPress={onPressShowList}>
+        show-list
+      </MockText>
+    </MockView>
   ),
 }));
 
@@ -216,7 +228,7 @@ jest.mock('react-i18next', () => ({
 }));
 
 jest.mock('expo-router', () => ({
-  router: { push: jest.fn() },
+  router: { push: jest.fn(), navigate: jest.fn() },
   useLocalSearchParams: () => mockUseLocalSearchParams(),
   // マウント時に一度だけ実行しつつ、effect 自体は保持する。
   // 再フォーカス（#740）はテストから mockLatestFocusEffect を直接呼んで模擬する。
@@ -1081,6 +1093,23 @@ describe('MapScreen のマーカー出し分け', () => {
       expect(screen.getByTestId('marker-shelter-1')).toBeTruthy();
       expect(screen.getByTestId('shelter-card').props.children).toBe('shelter-1');
       expect(screen.queryByTestId('shelter-radius-empty-notice')).toBeNull();
+    });
+  });
+
+  describe('半径内に避難所が無いときの案内から、近い順の一覧へ移動する（#703）', () => {
+    it('ボタンを押すと、避難所一覧（隠しタブ）へ遷移する', () => {
+      useMapModeStore.setState({ mapMode: 'evacuation' });
+      mockUseCurrentLocation.mockReturnValue({
+        coords: { latitude: 34.69, longitude: 135.19 },
+        servicesDisabled: false,
+        permissionDenied: false,
+      });
+      mockFilterShelters.mockImplementation(() => []);
+
+      render(<MapScreen />);
+      fireEvent.press(screen.getByTestId('shelter-radius-empty-notice-action'));
+
+      expect(router.navigate).toHaveBeenCalledWith('/(tabs)/evacuation');
     });
   });
 

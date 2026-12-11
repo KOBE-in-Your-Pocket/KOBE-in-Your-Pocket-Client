@@ -33,6 +33,13 @@ describe('locale files', () => {
     },
   );
 
+  it.each(SUPPORTED_LANGUAGES)(
+    '%s に近い順の避難所一覧へ移動するボタンの翻訳がある（#703）',
+    (language) => {
+      expect(LOCALES[language].map.search.showNearestShelters).toBeTruthy();
+    },
+  );
+
   it.each(SUPPORTED_LANGUAGES)('%s に観光ランキング画面のタイトルの翻訳がある', (language) => {
     expect(LOCALES[language].tourism.ranking.title).toBeTruthy();
   });
