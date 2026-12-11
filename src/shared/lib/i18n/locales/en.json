@@ -341,7 +341,8 @@
       "clear": "Clear search",
       "noResults": "No spots found",
       "shelterNoResults": "No shelters found",
-      "shelterNoneWithinRadius": "No shelters within {{radiusKm}} km"
+      "shelterNoneWithinRadius": "No shelters within {{radiusKm}} km",
+      "showNearestShelters": "View nearest shelters"
     },
     "settings": {
       "open": "Open settings"

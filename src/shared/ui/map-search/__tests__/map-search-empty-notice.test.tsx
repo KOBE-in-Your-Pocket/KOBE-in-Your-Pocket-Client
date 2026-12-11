@@ -1,6 +1,6 @@
 import { StyleSheet, Text as MockText, type TextStyle } from 'react-native';
 
-import { render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen } from '@testing-library/react-native';
 
 import { MAP_SEARCH_BAR_HEIGHT } from '../styles/map-search-bar.styles';
 import { MapSearchEmptyNotice } from '../map-search-empty-notice';
@@ -37,8 +37,30 @@ describe('MapSearchEmptyNotice', () => {
   it('topOffset を加えた位置に表示する', () => {
     render(<MapSearchEmptyNotice message="見つかりませんでした" topOffset={10} />);
 
-    const { top } = StyleSheet.flatten(screen.getByText('見つかりませんでした').props.style);
+    const { top } = StyleSheet.flatten(screen.getByTestId('map-search-empty-notice').props.style);
     // insets.top（0）+ Spacing.three + MAP_SEARCH_BAR_HEIGHT + Spacing.two + topOffset
     expect(top).toBe(Spacing.three + MAP_SEARCH_BAR_HEIGHT + Spacing.two + 10);
+  });
+
+  it('action を渡さないときはボタンを表示しない（#703）', () => {
+    render(<MapSearchEmptyNotice message="見つかりませんでした" />);
+
+    expect(screen.queryByRole('button')).toBeNull();
+  });
+
+  it('action を渡すと、文言の下にボタンを表示し押すと呼ばれる（#703）', () => {
+    const handlePress = jest.fn();
+    render(
+      <MapSearchEmptyNotice
+        message="見つかりませんでした"
+        action={{ label: '一覧を見る', onPress: handlePress }}
+      />,
+    );
+
+    const button = screen.getByRole('button', { name: '一覧を見る' });
+    expect(button).toBeTruthy();
+
+    fireEvent.press(button);
+    expect(handlePress).toHaveBeenCalledTimes(1);
   });
 });

@@ -341,7 +341,8 @@
       "clear": "検索をクリア",
       "noResults": "見つかりませんでした",
       "shelterNoResults": "避難所が見つかりませんでした",
-      "shelterNoneWithinRadius": "{{radiusKm}}km圏内に避難所がありません"
+      "shelterNoneWithinRadius": "{{radiusKm}}km圏内に避難所がありません",
+      "showNearestShelters": "近い順に避難所を見る"
     },
     "settings": {
       "open": "設定を開く"
